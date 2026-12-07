@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screening Room — Lumina Atelier</title>
+  <link rel="icon" type="image/svg+xml" href="images/studio-logo.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="cinema-mode">
+  <header class="site-header dark-header">
+    <div class="container nav">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" data-studio="logo" src="images/studio-logo.svg" alt="Lumina Atelier Logo">
+        <span class="brand-meta">
+          <span class="brand-name" data-studio="name">Lumina Atelier</span>
+          <span class="brand-sub" data-studio="eyebrow">Fine Art Photography &amp; Cinema</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="photos.html">Photos</a></li>
+        <li><a class="active" href="videos.html">Cinema</a></li>
+        <li><a href="about.html">About &amp; Packages</a></li>
+      </ul>
+      <div class="nav-actions" id="navActions"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="cinema-banner">
+      <div class="container">
+        <span class="eyebrow">Screening Room</span>
+        <h1 style="font-size:clamp(2.5rem,5.5vw,4.2rem);margin-bottom:0.8rem;">Motion &amp; Visual Poems</h1>
+        <p>Short wedding highlights, editorial motion studies, and atmospheric brand reels streamed directly from our studio archive.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="video-grid" id="videoGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="index.html">
+            <img class="brand-logo" data-studio="logo" src="images/studio-logo.svg" alt="Lumina Atelier Logo">
+            <span class="brand-meta">
+              <span class="brand-name" data-studio="name">Lumina Atelier</span>
+              <span class="brand-sub" data-studio="tagline">Light, Intimacy &amp; Unscripted Frames</span>
+            </span>
+          </a>
+        </div>
+        <div>
+          <h4>Portfolio</h4>
+          <ul>
+            <li><a href="photos.html">Photo Archive</a></li>
+            <li><a href="videos.html">Cinema &amp; Reels</a></li>
+            <li><a href="about.html">About &amp; Packages</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Studio</h4>
+          <ul>
+            <li><a href="start.html">Book a Session</a></li>
+            <li><a href="host.html">Owner Host Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            <li><a data-studio="phone" href="tel:+919845021490">+91 98450 21490</a></li>
+            <li><a data-studio="email" href="mailto:hello@luminaatelier.com">hello@luminaatelier.com</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> <span data-studio="name">Lumina Atelier</span>. All rights reserved.</span>
+        <span data-studio="location">Indiranagar, Bengaluru</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/studio.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>

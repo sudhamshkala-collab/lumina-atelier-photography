@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Host Portal — Lumina Atelier</title>
+  <link rel="icon" type="image/svg+xml" href="images/studio-logo.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" data-studio="logo" src="images/studio-logo.svg" alt="Lumina Atelier Logo">
+        <span class="brand-meta">
+          <span class="brand-name" data-studio="name">Lumina Atelier</span>
+          <span class="brand-sub">Studio Host Portal</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="photos.html">Photos</a></li>
+        <li><a href="videos.html">Cinema</a></li>
+        <li><a href="about.html">About &amp; Packages</a></li>
+      </ul>
+      <div class="nav-actions" id="navActions"></div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width:500px;">
+      <span class="eyebrow">Owner Access</span>
+      <h1 style="font-size:2.8rem;margin-bottom:0.5rem;">Studio Host Sign-In</h1>
+      <p style="color:var(--ink-muted);margin-bottom:1.8rem;">
+        Upload photos &amp; cinema reels, manage client enquiries, and customize your studio name, logo, and contact details.
+      </p>
+
+      <div class="form-alert" id="hostAlert"></div>
+
+      <form id="hostLoginForm" class="form-card">
+        <div class="form-group">
+          <label for="hostEmail">Owner Email</label>
+          <input id="hostEmail" type="email" required placeholder="studio@luminaatelier.com" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="hostPassword">Password</label>
+          <input id="hostPassword" type="password" required placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In to Studio Dashboard</button>
+
+        <div class="mono" style="margin-top:1.3rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.74rem;color:var(--ink-muted);line-height:1.6;">
+          Default local host credentials:<br>
+          Email: <strong style="color:var(--ink);">studio@luminaatelier.com</strong><br>
+          Password: <strong style="color:var(--ink);">Atelier@2026</strong>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/studio.js"></script>
+  <script src="js/concierge.js"></script>
+</body>
+</html>

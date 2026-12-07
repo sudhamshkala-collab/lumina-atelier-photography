@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard — Lumina Atelier</title>
+  <link rel="icon" type="image/svg+xml" href="images/studio-logo.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" data-studio="logo" src="images/studio-logo.svg" alt="Lumina Atelier Logo">
+        <span class="brand-meta">
+          <span class="brand-name" data-studio="name">Lumina Atelier</span>
+          <span class="brand-sub">Owner Studio Dashboard</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="photos.html">Photos</a></li>
+        <li><a href="videos.html">Cinema</a></li>
+        <li><a href="about.html">About &amp; Packages</a></li>
+      </ul>
+      <div class="nav-actions" id="navActions"></div>
+    </div>
+  </header>
+
+  <main id="adminDashboard">
+    <section class="page-banner" style="padding:3rem 0 2.2rem;">
+      <div class="container">
+        <span class="eyebrow">Studio Control Center</span>
+        <h1>Manage Portfolio, Enquiries &amp; Branding</h1>
+        <p>Changes published here update your public Photos, Cinema, and studio contact pages immediately.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:2.5rem;">
+      <div class="container">
+        <div class="admin-tabs">
+          <button type="button" class="admin-tab active" data-tab="panelMedia">Media Library</button>
+          <button type="button" class="admin-tab" data-tab="panelEnquiries">Client Enquiries</button>
+          <button type="button" class="admin-tab" data-tab="panelBranding">Studio Name, Logo &amp; Contact</button>
+        </div>
+
+        <!-- Tab 1: Media Library -->
+        <div class="admin-panel active" id="panelMedia">
+          <div class="admin-layout">
+            <div class="form-card">
+              <h2 style="font-size:1.9rem;margin-bottom:0.35rem;">Upload Photo or Video</h2>
+              <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">
+                Upload directly from your device (up to 60 MB) or paste an external media URL.
+              </p>
+              <div class="form-alert" id="mediaAlert"></div>
+              <form id="mediaUploadForm">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="mediaType">Type</label>
+                    <select id="mediaType" name="type">
+                      <option value="photo">Photo</option>
+                      <option value="video">Video / Film</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="mediaCategory">Category</label>
+                    <input id="mediaCategory" name="category" type="text" placeholder="Weddings, Portraits, Editorial...">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="mediaTitle">Title</label>
+                  <input id="mediaTitle" name="title" type="text" required placeholder="e.g. Monsoon Courtyard Vows">
+                </div>
+
+                <div class="form-group">
+                  <label for="mediaCamera">Camera / Lens Specs (Optional)</label>
+                  <input id="mediaCamera" name="camera" type="text" placeholder="e.g. 50mm · f/1.4 · ISO 200">
+                </div>
+
+                <div class="form-group">
+                  <label for="mediaCaption">Short Caption (Optional)</label>
+                  <input id="mediaCaption" name="caption" type="text" placeholder="One-line story behind the frame">
+                </div>
+
+                <div class="form-group">
+                  <label for="mediaFile">Upload Image or Video File</label>
+                  <input id="mediaFile" name="file" type="file" accept="image/*,video/*">
+                  <div class="form-hint">Supported: JPG, PNG, WebP, MP4, WebM, MOV</div>
+                </div>
+
+                <div class="form-group">
+                  <label for="mediaUrl">Or External Media URL</label>
+                  <input id="mediaUrl" name="url" type="url" placeholder="https://...">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Publish to Portfolio</button>
+              </form>
+            </div>
+
+            <div>
+              <h2 style="font-size:1.9rem;margin-bottom:1rem;">Published Archive</h2>
+              <div class="media-list" id="adminMediaList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Client Enquiries -->
+        <div class="admin-panel" id="panelEnquiries">
+          <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Client Booking Enquiries</h2>
+          <p style="color:var(--ink-muted);margin-bottom:1.3rem;">Submitted via the Booking Concierge and About Contact form.</p>
+          <div class="form-alert" id="enquiryAlert"></div>
+          <div class="enquiry-list" id="adminEnquiryList"></div>
+        </div>
+
+        <!-- Tab 3: Studio Branding -->
+        <div class="admin-panel" id="panelBranding">
+          <div style="max-width:720px;">
+            <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Customize Studio Identity</h2>
+            <p style="color:var(--ink-muted);margin-bottom:1.4rem;">
+              Replace the default studio name, logo, and contact info with your own brand details at any time.
+            </p>
+            <div class="form-alert" id="brandAlert"></div>
+            <form id="studioBrandForm" class="form-card">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bName">Studio Name</label>
+                  <input id="bName" name="name" type="text" required>
+                </div>
+                <div class="form-group">
+                  <label for="bEyebrow">Specialty Eyebrow</label>
+                  <input id="bEyebrow" name="eyebrow" type="text">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="bTagline">Tagline</label>
+                <input id="bTagline" name="tagline" type="text">
+              </div>
+
+              <div class="form-group">
+                <label for="bDesc">Studio Bio / Description</label>
+                <textarea id="bDesc" name="description"></textarea>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bPhone">Phone / WhatsApp</label>
+                  <input id="bPhone" name="phone" type="text">
+                </div>
+                <div class="form-group">
+                  <label for="bEmail">Public Contact Email</label>
+                  <input id="bEmail" name="email" type="email">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bLocation">Location</label>
+                  <input id="bLocation" name="location" type="text">
+                </div>
+                <div class="form-group">
+                  <label for="bHours">Studio Hours</label>
+                  <input id="bHours" name="hours" type="text">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bInsta">Instagram Handle</label>
+                  <input id="bInsta" name="instagram" type="text">
+                </div>
+                <div class="form-group">
+                  <label for="bLogoFile">Upload Custom Logo (Optional)</label>
+                  <input id="bLogoFile" name="logoFile" type="file" accept="image/*">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save Studio Branding</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/studio.js"></script>
+  <script src="js/concierge.js"></script>
+</body>
+</html>

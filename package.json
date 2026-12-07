@@ -1,0 +1,13 @@
+{
+  "name": "lumina-atelier-photography",
+  "version": "1.0.0",
+  "description": "Editorial photography & cinema portfolio website with booking flow and owner media dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
