@@ -7,33 +7,26 @@
   <link rel="icon" type="image/png" href="images/kp-logo.png">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page="host">
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="index.html">
+      <a class="brand" href="host.html">
         <img class="brand-logo" data-studio="logo" src="images/kp-logo.png" alt="KP Photography Logo">
         <span class="brand-meta">
           <span class="brand-name" data-studio="name">KP Photography</span>
           <span class="brand-sub">Studio Host Portal</span>
         </span>
       </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="photos.html">Photos</a></li>
-        <li><a href="videos.html">Cinema</a></li>
-        <li><a href="about.html">About &amp; Packages</a></li>
-      </ul>
       <div class="nav-actions" id="navActions"></div>
     </div>
   </header>
 
   <main class="section">
     <div class="container" style="max-width:500px;">
-      <span class="eyebrow">Owner Access</span>
+      <span class="eyebrow">Host Access Only</span>
       <h1 style="font-size:2.8rem;margin-bottom:0.5rem;">Studio Host Sign-In</h1>
       <p style="color:var(--ink-muted);margin-bottom:1.8rem;">
-        Sign in with your studio email and password to unlock Photos &amp; Videos management, upload new work, and review enquiries.
+        Sign in with your owner email and password to upload photos &amp; videos and view client enquiries.
       </p>
 
       <div class="form-alert" id="hostAlert"></div>
@@ -50,10 +43,10 @@
             <button type="button" class="password-toggle" id="toggleHostPassword">Show</button>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">Sign In &amp; Open Photos / Videos</button>
+        <button type="submit" class="btn btn-primary btn-block">Sign In to Host Studio</button>
 
         <div class="mono" style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.74rem;color:var(--ink-muted);line-height:1.55;">
-          Protected studio portal · Rate-limited against unauthorized sign-in attempts.
+          Protected host portal · Rate-limited against unauthorized sign-in attempts.
         </div>
       </form>
     </div>

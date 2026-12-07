@@ -3,27 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owner Dashboard — KP Photography</title>
+  <title>Host Studio — KP Photography</title>
   <link rel="icon" type="image/png" href="images/kp-logo.png">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page="host">
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="index.html">
+      <a class="brand" href="admin.html">
         <img class="brand-logo" data-studio="logo" src="images/kp-logo.png" alt="KP Photography Logo">
         <span class="brand-meta">
           <span class="brand-name" data-studio="name">KP Photography</span>
-          <span class="brand-sub">Owner Studio Dashboard</span>
+          <span class="brand-sub">Host Studio Manager</span>
         </span>
       </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="photos.html">Photos</a></li>
-        <li><a href="videos.html">Cinema</a></li>
-        <li><a href="about.html">About &amp; Packages</a></li>
-      </ul>
       <div class="nav-actions" id="navActions"></div>
     </div>
   </header>
@@ -31,77 +24,51 @@
   <main id="adminDashboard">
     <section class="page-banner" style="padding:3rem 0 2.2rem;">
       <div class="container">
-        <span class="eyebrow">Studio Control Center</span>
-        <h1>Manage Portfolio, Enquiries &amp; Branding</h1>
-        <p>Changes published here update your public Photos, Cinema, and studio contact pages immediately.</p>
+        <span class="eyebrow">Host Studio</span>
+        <h1>Photos, Videos &amp; Enquiries</h1>
+        <p id="hostStorageBanner">Upload photos or videos directly to your public website and manage client enquiries.</p>
       </div>
     </section>
 
     <section class="section" style="padding-top:2.5rem;">
       <div class="container">
         <div class="admin-tabs">
-          <button type="button" class="admin-tab active" data-tab="panelMedia">Media Library</button>
+          <button type="button" class="admin-tab active" data-tab="panelMedia">Photos &amp; Videos</button>
           <button type="button" class="admin-tab" data-tab="panelEnquiries">Client Enquiries</button>
           <button type="button" class="admin-tab" data-tab="panelBranding">Studio Name, Logo &amp; Contact</button>
           <button type="button" class="admin-tab" data-tab="panelSecurity">Security &amp; Password</button>
         </div>
 
-        <!-- Tab 1: Media Library -->
+        <!-- Tab 1: Photos & Videos Upload -->
         <div class="admin-panel active" id="panelMedia">
           <div class="admin-layout">
             <div class="form-card">
-              <h2 style="font-size:1.9rem;margin-bottom:0.35rem;">Upload Photo or Video</h2>
+              <h2 style="font-size:1.9rem;margin-bottom:0.35rem;">Upload Photos or Videos</h2>
               <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:1.25rem;">
-                Upload directly from your device (up to 60 MB) or paste an external media URL.
+                Choose whether you are adding photos or videos, select your file(s), and publish directly.
               </p>
               <div class="form-alert" id="mediaAlert"></div>
               <form id="mediaUploadForm">
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="mediaType">Type</label>
-                    <select id="mediaType" name="type">
-                      <option value="photo">Photo</option>
-                      <option value="video">Video / Film</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="mediaCategory">Category</label>
-                    <input id="mediaCategory" name="category" type="text" placeholder="Weddings, Portraits, Editorial...">
-                  </div>
+                <div class="form-group">
+                  <label for="mediaType">Upload Type</label>
+                  <select id="mediaType" name="type">
+                    <option value="photo">Photo</option>
+                    <option value="video">Video</option>
+                  </select>
                 </div>
 
                 <div class="form-group">
-                  <label for="mediaTitle">Title</label>
-                  <input id="mediaTitle" name="title" type="text" required placeholder="e.g. Monsoon Courtyard Vows">
+                  <label for="mediaFile">Select Photo(s) or Video(s)</label>
+                  <input id="mediaFile" name="file" type="file" accept="image/*" multiple required>
+                  <div class="form-hint">Supported: JPG, PNG, WebP, MP4, WebM, MOV (select one or multiple files)</div>
                 </div>
 
-                <div class="form-group">
-                  <label for="mediaCamera">Camera / Lens Specs (Optional)</label>
-                  <input id="mediaCamera" name="camera" type="text" placeholder="e.g. 50mm · f/1.4 · ISO 200">
-                </div>
-
-                <div class="form-group">
-                  <label for="mediaCaption">Short Caption (Optional)</label>
-                  <input id="mediaCaption" name="caption" type="text" placeholder="One-line story behind the frame">
-                </div>
-
-                <div class="form-group">
-                  <label for="mediaFile">Upload Image or Video File</label>
-                  <input id="mediaFile" name="file" type="file" accept="image/*,video/*">
-                  <div class="form-hint">Supported: JPG, PNG, WebP, MP4, WebM, MOV</div>
-                </div>
-
-                <div class="form-group">
-                  <label for="mediaUrl">Or External Media URL</label>
-                  <input id="mediaUrl" name="url" type="url" placeholder="https://...">
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-block">Publish to Portfolio</button>
+                <button type="submit" class="btn btn-primary btn-block">Upload to Website</button>
               </form>
             </div>
 
             <div>
-              <h2 style="font-size:1.9rem;margin-bottom:1rem;">Published Archive</h2>
+              <h2 style="font-size:1.9rem;margin-bottom:1rem;">Published Photos &amp; Videos</h2>
               <div class="media-list" id="adminMediaList"></div>
             </div>
           </div>
@@ -109,8 +76,8 @@
 
         <!-- Tab 2: Client Enquiries -->
         <div class="admin-panel" id="panelEnquiries">
-          <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Client Booking Enquiries</h2>
-          <p style="color:var(--ink-muted);margin-bottom:1.3rem;">Submitted via the Booking Concierge and About Contact form.</p>
+          <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Client Enquiries</h2>
+          <p style="color:var(--ink-muted);margin-bottom:1.3rem;">Public visitors who signed in with their Name, Contact Number, and Event Address appear here.</p>
           <div class="form-alert" id="enquiryAlert"></div>
           <div class="enquiry-list" id="adminEnquiryList"></div>
         </div>
@@ -120,7 +87,7 @@
           <div style="max-width:720px;">
             <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Customize Studio Identity</h2>
             <p style="color:var(--ink-muted);margin-bottom:1.4rem;">
-              Replace the default studio name, logo, and contact info with your own brand details at any time.
+              Update your studio name, logo, and contact info at any time.
             </p>
             <div class="form-alert" id="brandAlert"></div>
             <form id="studioBrandForm" class="form-card">

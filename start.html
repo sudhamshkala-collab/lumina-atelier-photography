@@ -3,28 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Book a Session — KP Photography</title>
+  <title>Welcome — KP Photography</title>
   <link rel="icon" type="image/png" href="images/kp-logo.png">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page="public-login">
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="index.html">
+      <a class="brand" href="start.html">
         <img class="brand-logo" data-studio="logo" src="images/kp-logo.png" alt="KP Photography Logo">
         <span class="brand-meta">
           <span class="brand-name" data-studio="name">KP Photography</span>
           <span class="brand-sub" data-studio="eyebrow">Fine Art Photography &amp; Cinema</span>
         </span>
       </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="photos.html">Photos</a></li>
-        <li><a href="videos.html">Cinema</a></li>
-        <li><a href="about.html">About &amp; Packages</a></li>
-      </ul>
-      <div class="nav-actions" id="navActions"></div>
     </div>
   </header>
 
@@ -32,18 +24,14 @@
     <aside class="concierge-visual">
       <img class="concierge-visual-bg" src="images/gallery-wedding.jpg" alt="Evening silhouette photography">
       <div>
-        <span class="eyebrow" style="color:#e89b7e;">Studio Concierge</span>
-        <h1 style="font-size:clamp(2.5rem,4.5vw,3.9rem);margin-bottom:1rem;">Reserve your date with <em style="color:#e89b7e;font-style:italic;" data-studio="name">KP Photography</em>.</h1>
+        <span class="eyebrow" style="color:#e89b7e;">Welcome to the Studio</span>
+        <h1 style="font-size:clamp(2.5rem,4.5vw,3.9rem);margin-bottom:1rem;">Enter <em style="color:#e89b7e;font-style:italic;" data-studio="name">KP Photography</em>.</h1>
         <p style="color:var(--dark-muted);max-width:440px;">
-          Tell us a little about your celebration, portrait session, or creative project — or step straight into our archive to browse freely.
+          Sign in with your name, contact number, and event address to view our full photo archive, cinema films, and packages.
         </p>
       </div>
 
-      <div style="display:grid;gap:1.25rem;margin-top:3rem;">
-        <div style="display:flex;flex-wrap:wrap;gap:0.85rem;">
-          <button type="button" class="btn btn-accent" id="guestEnterBtn">Browse Portfolio as Guest</button>
-          <a class="btn btn-outline" style="border-color:rgba(246,243,238,0.3);color:#f6f3ee;" href="host.html">Studio Owner Login</a>
-        </div>
+      <div style="margin-top:3rem;">
         <div class="mono" style="font-size:0.78rem;color:var(--dark-muted);">
           Direct line: <a data-studio="phone" href="tel:+919845021490" style="color:#f6f3ee;">+91 98450 21490</a> ·
           <span data-studio="location">Indiranagar, Bengaluru</span>
@@ -53,65 +41,31 @@
 
     <section class="concierge-panel">
       <div class="concierge-box">
-        <span class="eyebrow">Booking Enquiry</span>
-        <h2 style="font-size:2.3rem;margin-bottom:0.4rem;">Client Session Request</h2>
+        <span class="eyebrow">Public Sign-In</span>
+        <h2 style="font-size:2.3rem;margin-bottom:0.4rem;">Visitor &amp; Event Details</h2>
         <p style="color:var(--ink-muted);font-size:0.92rem;margin-bottom:1.6rem;">
-          Submitting saves your enquiry to our studio calendar and takes you directly into the portfolio.
+          Your details are sent directly to our studio enquiry desk so we can follow up with you.
         </p>
 
         <div class="form-alert" id="startAlert"></div>
 
         <form id="startEnquiryForm" class="form-card">
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label for="sName">Full Name</label>
-              <input id="sName" name="name" type="text" required placeholder="Meera &amp; Kabir">
-            </div>
-            <div class="form-group">
-              <label for="sEmail">Email Address</label>
-              <input id="sEmail" name="email" type="email" required placeholder="meera@example.com">
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label for="sPhone">Phone Number</label>
-              <input id="sPhone" name="phone" type="tel" placeholder="+91 98xxx xxxxx">
-            </div>
-            <div class="form-group">
-              <label for="sDate">Preferred Date</label>
-              <input id="sDate" name="eventDate" type="date">
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label for="sType">Session Type</label>
-              <select id="sType" name="eventType">
-                <option value="Wedding">Wedding</option>
-                <option value="Portrait">Portrait</option>
-                <option value="Editorial">Editorial / Brand</option>
-                <option value="Event">Private Event</option>
-                <option value="Cinema Film">Cinema Film</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="sPkg">Collection</label>
-              <select id="sPkg" name="package">
-                <option value="Full Weekend Story">Full Weekend Story</option>
-                <option value="Intimate Celebration">Intimate Celebration</option>
-                <option value="Portrait & Editorial">Portrait &amp; Editorial</option>
-                <option value="Custom Commission">Custom Commission</option>
-              </select>
-            </div>
+          <div class="form-group">
+            <label for="sName">Full Name</label>
+            <input id="sName" name="name" type="text" required placeholder="e.g. Ananya &amp; Rohan">
           </div>
 
           <div class="form-group">
-            <label for="sNotes">Tell Us About Your Vision</label>
-            <textarea id="sNotes" name="notes" placeholder="Location, mood, or any special moments you want captured..."></textarea>
+            <label for="sPhone">Contact Number</label>
+            <input id="sPhone" name="phone" type="tel" required placeholder="e.g. +91 98450 21490">
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Submit Enquiry &amp; Enter Studio</button>
+          <div class="form-group">
+            <label for="sAddress">Event Address</label>
+            <textarea id="sAddress" name="address" required placeholder="Venue name, street, or city of your event"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Continue to KP Photography</button>
         </form>
       </div>
     </section>

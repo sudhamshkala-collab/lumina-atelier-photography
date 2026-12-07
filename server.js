@@ -264,12 +264,10 @@ function createInitialDb() {
       {
         id: "enq-seed-1",
         name: "Meera & Kabir",
-        email: "meera.kapoor@example.com",
         phone: "+91 98112 44019",
+        address: "Taj Lake Palace Courtyard, Udaipur",
         eventType: "Wedding",
-        eventDate: "2027-02-14",
-        package: "Full Weekend Story",
-        notes: "Intimate two-day celebration at a heritage courtyard property in Udaipur.",
+        notes: "Intimate two-day celebration.",
         status: "booked",
         createdAt: now,
       },
@@ -592,9 +590,6 @@ async function handleApi(req, res, urlObj) {
     if (type !== "photo" && type !== "video") {
       return sendJson(res, 400, { error: "Media type must be 'photo' or 'video'." });
     }
-    if (!title) {
-      return sendJson(res, 400, { error: "A title is required." });
-    }
 
     let finalUrl = "";
     if (file) {
@@ -607,14 +602,19 @@ async function handleApi(req, res, urlObj) {
       }
       finalUrl = mediaUrl;
     } else {
-      return sendJson(res, 400, { error: "Please upload a file or provide a valid media URL." });
+      return sendJson(res, 400, { error: "Please select a photo or video file to upload." });
     }
+
+    const derivedName = file && file.name
+      ? path.basename(file.name, path.extname(file.name)).replace(/[-_]+/g, " ").trim()
+      : "";
+    const finalTitle = (title || derivedName || (type === "photo" ? "Studio Photo" : "Studio Video")).slice(0, 120);
 
     const item = {
       id: `media-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
       type,
-      title: title.slice(0, 120),
-      category: (category || (type === "photo" ? "Editorial" : "Film")).slice(0, 60),
+      title: finalTitle,
+      category: (category || (type === "photo" ? "Gallery" : "Film")).slice(0, 60),
       camera: camera.slice(0, 80),
       caption: caption.slice(0, 260),
       url: finalUrl,
@@ -648,25 +648,33 @@ async function handleApi(req, res, urlObj) {
   if (pathname === "/api/enquiries" && method === "POST") {
     const body = await readJsonBody(req);
     const name = String(body.name || "").trim();
-    const email = String(body.email || "").trim();
     const phone = String(body.phone || "").trim();
-    const eventType = String(body.eventType || "Photography Session").trim();
+    const address = String(body.address || "").trim();
+    const email = String(body.email || "").trim();
+    const eventType = String(body.eventType || "").trim();
     const eventDate = String(body.eventDate || "").trim();
     const pkg = String(body.package || "").trim();
     const notes = String(body.notes || "").trim();
 
     if (name.length < 2) {
-      return sendJson(res, 400, { error: "Please provide your full name." });
+      return sendJson(res, 400, { error: "Please enter your full name." });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (phone.replace(/\D/g, "").length < 6) {
+      return sendJson(res, 400, { error: "Please enter a valid contact number." });
+    }
+    if (address.length < 3) {
+      return sendJson(res, 400, { error: "Please enter the event address." });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return sendJson(res, 400, { error: "Please provide a valid email address." });
     }
 
     const enquiry = {
       id: `enq-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
       name: name.slice(0, 100),
-      email: email.slice(0, 120),
       phone: phone.slice(0, 40),
+      address: address.slice(0, 240),
+      email: email.slice(0, 120),
       eventType: eventType.slice(0, 60),
       eventDate: eventDate.slice(0, 40),
       package: pkg.slice(0, 80),

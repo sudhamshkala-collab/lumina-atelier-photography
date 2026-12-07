@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="images/kp-logo.png">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="cinema-mode">
+<body class="cinema-mode" data-page="public">
   <header class="site-header dark-header">
     <div class="container nav">
       <a class="brand" href="index.html">
@@ -43,67 +43,6 @@
 
     <section class="section">
       <div class="container">
-        <div class="owner-studio-bar" id="ownerMediaBar" data-default-type="video">
-          <div class="owner-bar-top">
-            <div>
-              <span class="mono" style="font-size:0.72rem;color:#e89b7e;letter-spacing:0.12em;">OWNER STUDIO ACCESS</span>
-              <p style="font-size:0.9rem;color:var(--dark-muted);margin-top:0.15rem;" id="ownerStorageNote">Add new videos or photos directly to the website.</p>
-            </div>
-            <div class="owner-bar-actions">
-              <button type="button" class="btn btn-accent btn-sm" id="openAddVideoBtn">+ Add Video</button>
-              <button type="button" class="btn btn-outline btn-sm" id="openAddPhotoBtn">+ Add Photo</button>
-              <a class="btn btn-outline btn-sm" href="admin.html">Dashboard</a>
-            </div>
-          </div>
-
-          <div class="owner-drawer" id="ownerUploadDrawer">
-            <div class="form-alert" id="inlineMediaAlert"></div>
-            <form id="inlineMediaForm">
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="inlineMediaType">Media Type</label>
-                  <select id="inlineMediaType" name="type">
-                    <option value="video" selected>Video / Film</option>
-                    <option value="photo">Photo</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="inlineMediaCategory">Category</label>
-                  <input id="inlineMediaCategory" name="category" type="text" placeholder="Editorial Film, Wedding Film, Reel...">
-                </div>
-              </div>
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="inlineMediaTitle">Title</label>
-                  <input id="inlineMediaTitle" name="title" type="text" required placeholder="e.g. Udaipur Wedding Highlight">
-                </div>
-                <div class="form-group">
-                  <label for="inlineMediaCamera">Camera / Format (Optional)</label>
-                  <input id="inlineMediaCamera" name="camera" type="text" placeholder="4K · 24fps · Natural Light">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="inlineMediaCaption">Caption (Optional)</label>
-                <input id="inlineMediaCaption" name="caption" type="text" placeholder="Short description of this film">
-              </div>
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="inlineMediaFile">Upload File</label>
-                  <input id="inlineMediaFile" name="file" type="file" accept="video/*,image/*">
-                </div>
-                <div class="form-group">
-                  <label for="inlineMediaUrl">Or Media URL</label>
-                  <input id="inlineMediaUrl" name="url" type="url" placeholder="https://...">
-                </div>
-              </div>
-              <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-                <button type="submit" class="btn btn-accent btn-sm">Publish Now</button>
-                <button type="button" class="btn btn-outline btn-sm" id="closeInlineDrawer">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
-
         <div class="video-grid" id="videoGrid"></div>
       </div>
     </section>
@@ -132,8 +71,8 @@
         <div>
           <h4>Studio</h4>
           <ul>
-            <li><a href="start.html">Book a Session</a></li>
-            <li><a href="host.html">Owner Host Portal</a></li>
+            <li><a href="about.html#packages">Studio Packages</a></li>
+            <li><a href="about.html#contact">Send Enquiry</a></li>
           </ul>
         </div>
         <div>
