@@ -61,6 +61,9 @@
   function applyStudioData(studio) {
     if (!studio) return;
     window.LUMINA_STUDIO = studio;
+    if (studio.name && document.title) {
+      document.title = document.title.replace(/Lumina Atelier|KP Photography/g, studio.name);
+    }
 
     document.querySelectorAll('[data-studio="name"]').forEach(function (el) {
       el.textContent = studio.name;

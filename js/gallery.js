@@ -104,7 +104,7 @@
     h3.textContent = item.title || "Untitled Film";
 
     var p = document.createElement("p");
-    p.textContent = item.caption || "Motion picture crafted at Lumina Atelier.";
+    p.textContent = item.caption || "Motion picture crafted at KP Photography.";
 
     body.appendChild(meta);
     body.appendChild(h3);
