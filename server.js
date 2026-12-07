@@ -1,13 +1,15 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
+const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { Readable } = require("node:stream");
 
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const ROOT_DIR = __dirname;
-const STORAGE_DIR = path.join(ROOT_DIR, "storage");
-const UPLOADS_DIR = path.join(ROOT_DIR, "uploads");
+const STORAGE_DIR = IS_VERCEL ? path.join(os.tmpdir(), "lumina-storage") : path.join(ROOT_DIR, "storage");
+const UPLOADS_DIR = IS_VERCEL ? path.join(os.tmpdir(), "lumina-uploads") : path.join(ROOT_DIR, "uploads");
 const DB_PATH = path.join(STORAGE_DIR, "db.json");
 const SECRET_PATH = path.join(STORAGE_DIR, ".session-secret");
 
@@ -250,11 +252,20 @@ async function ensureStorage() {
   await fsp.mkdir(STORAGE_DIR, { recursive: true });
   await fsp.mkdir(UPLOADS_DIR, { recursive: true });
 
-  try {
-    sessionSecret = (await fsp.readFile(SECRET_PATH, "utf8")).trim();
-  } catch {
-    sessionSecret = crypto.randomBytes(32).toString("hex");
-    await fsp.writeFile(SECRET_PATH, sessionSecret, "utf8");
+  if (process.env.SESSION_SECRET) {
+    sessionSecret = process.env.SESSION_SECRET.trim();
+  } else if (IS_VERCEL) {
+    sessionSecret = crypto
+      .createHash("sha256")
+      .update(`${DEFAULT_OWNER_EMAIL}:${DEFAULT_OWNER_PASSWORD}:lumina-vercel`)
+      .digest("hex");
+  } else {
+    try {
+      sessionSecret = (await fsp.readFile(SECRET_PATH, "utf8")).trim();
+    } catch {
+      sessionSecret = crypto.randomBytes(32).toString("hex");
+      await fsp.writeFile(SECRET_PATH, sessionSecret, "utf8");
+    }
   }
 
   try {
@@ -638,9 +649,17 @@ async function serveStatic(req, res, pathname) {
     return sendJson(res, 403, { error: "Forbidden" });
   }
 
-  const fullPath = path.resolve(ROOT_DIR, cleanRel);
-  if (!fullPath.startsWith(ROOT_DIR + path.sep)) {
-    return sendJson(res, 403, { error: "Forbidden" });
+  let fullPath;
+  if (cleanRel.toLowerCase().startsWith("uploads/")) {
+    fullPath = path.resolve(UPLOADS_DIR, path.basename(cleanRel));
+    if (!fullPath.startsWith(UPLOADS_DIR + path.sep)) {
+      return sendJson(res, 403, { error: "Forbidden" });
+    }
+  } else {
+    fullPath = path.resolve(ROOT_DIR, cleanRel);
+    if (!fullPath.startsWith(ROOT_DIR + path.sep)) {
+      return sendJson(res, 403, { error: "Forbidden" });
+    }
   }
 
   let stat;
@@ -693,30 +712,42 @@ async function serveStatic(req, res, pathname) {
   fs.createReadStream(fullPath).pipe(res);
 }
 
-async function start() {
-  await ensureStorage();
-
-  const server = http.createServer(async (req, res) => {
-    try {
-      const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-      if (urlObj.pathname.startsWith("/api/")) {
-        await handleApi(req, res, urlObj);
-        return;
-      }
-      await serveStatic(req, res, urlObj.pathname);
-    } catch (err) {
-      const status = err.status || 500;
-      sendJson(res, status, { error: err.message || "Internal server error." });
-    }
-  });
-
-  server.listen(PORT, HOST, () => {
-    console.log(`Lumina Atelier server running at http://localhost:${PORT}`);
-    console.log(`Host Portal login: ${DEFAULT_OWNER_EMAIL} / ${DEFAULT_OWNER_PASSWORD}`);
-  });
+let initPromise = null;
+function initOnce() {
+  if (!initPromise) {
+    initPromise = ensureStorage();
+  }
+  return initPromise;
 }
 
-start().catch((err) => {
-  console.error("Failed to start server:", err);
-  process.exit(1);
-});
+async function appHandler(req, res) {
+  try {
+    await initOnce();
+    const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    if (urlObj.pathname.startsWith("/api/")) {
+      await handleApi(req, res, urlObj);
+      return;
+    }
+    await serveStatic(req, res, urlObj.pathname);
+  } catch (err) {
+    const status = err.status || 500;
+    sendJson(res, status, { error: err.message || "Internal server error." });
+  }
+}
+
+if (require.main === module) {
+  initOnce()
+    .then(() => {
+      const server = http.createServer(appHandler);
+      server.listen(PORT, HOST, () => {
+        console.log(`Lumina Atelier server running at http://localhost:${PORT}`);
+        console.log(`Host Portal login: ${DEFAULT_OWNER_EMAIL} / ${DEFAULT_OWNER_PASSWORD}`);
+      });
+    })
+    .catch((err) => {
+      console.error("Failed to start server:", err);
+      process.exit(1);
+    });
+}
+
+module.exports = appHandler;
