@@ -148,28 +148,30 @@ function verifyToken(token) {
   }
 }
 
+const FIXED_STUDIO = {
+  name: "KP Photography",
+  tagline: "Light, Intimacy & Unscripted Frames",
+  eyebrow: "Fine Art Photography & Cinema",
+  description:
+    "An editorial photography and motion studio crafting tactile, light-driven stories for weddings, portraits, and cultural commissions.",
+  phone: "7842668741",
+  email: "kpphotography2205@gmail.com",
+  location: "Indiranagar, Bengaluru · Available Worldwide",
+  hours: "Tue – Sun · 10:00 AM – 7:30 PM",
+  instagram: "@kp.photography",
+  logoUrl: "images/kp-logo.png",
+  stats: [
+    { num: "7+", label: "Years in Craft" },
+    { num: "420+", label: "Stories Archived" },
+    { num: "4.9", label: "Client Rating" },
+    { num: "35mm", label: "Analog & Digital" },
+  ],
+};
+
 function createInitialDb() {
   const now = new Date().toISOString();
   return {
-    studio: {
-      name: "KP Photography",
-      tagline: "Light, Intimacy & Unscripted Frames",
-      eyebrow: "Fine Art Photography & Cinema",
-      description:
-        "An editorial photography and motion studio crafting tactile, light-driven stories for weddings, portraits, and cultural commissions.",
-      phone: "+91 98450 21490",
-      email: "hello@kpphotography.com",
-      location: "Indiranagar, Bengaluru · Available Worldwide",
-      hours: "Tue – Sun · 10:00 AM – 7:30 PM",
-      instagram: "@kp.photography",
-      logoUrl: "images/kp-logo.png",
-      stats: [
-        { num: "7+", label: "Years in Craft" },
-        { num: "420+", label: "Stories Archived" },
-        { num: "4.9", label: "Client Rating" },
-        { num: "35mm", label: "Analog & Digital" },
-      ],
-    },
+    studio: FIXED_STUDIO,
     users: [
       {
         id: "owner-1",
@@ -431,49 +433,13 @@ async function handleApi(req, res, urlObj) {
   const pathname = urlObj.pathname;
   const method = req.method.toUpperCase();
 
-  // Studio public config
+  // Studio public config (fixed permanently)
   if (pathname === "/api/studio" && method === "GET") {
-    return sendJson(res, 200, dbCache.studio);
+    return sendJson(res, 200, FIXED_STUDIO);
   }
 
   if (pathname === "/api/studio" && method === "PUT") {
-    if (!requireOwner(req, res)) return;
-    const contentType = req.headers["content-type"] || "";
-    let updates = {};
-    let newLogoUrl = null;
-
-    if (contentType.includes("multipart/form-data")) {
-      const form = await readMultipartForm(req);
-      for (const key of ["name", "tagline", "eyebrow", "description", "phone", "email", "location", "hours", "instagram", "logoUrl"]) {
-        const val = form.get(key);
-        if (typeof val === "string") updates[key] = val.trim();
-      }
-      const logoFile = form.get("logoFile");
-      if (logoFile && typeof logoFile === "object" && logoFile.size > 0) {
-        newLogoUrl = await saveUploadedFile(logoFile, ALLOWED_IMAGE_TYPES, "logo");
-      }
-    } else {
-      updates = await readJsonBody(req);
-    }
-
-    const s = dbCache.studio;
-    const editable = ["name", "tagline", "eyebrow", "description", "phone", "email", "location", "hours", "instagram"];
-    for (const key of editable) {
-      if (typeof updates[key] === "string" && updates[key].trim()) {
-        s[key] = updates[key].trim().slice(0, 240);
-      }
-    }
-    if (newLogoUrl) {
-      s.logoUrl = newLogoUrl;
-    } else if (typeof updates.logoUrl === "string" && updates.logoUrl.trim()) {
-      const candidate = updates.logoUrl.trim();
-      if (candidate.startsWith("images/") || candidate.startsWith("/uploads/") || isSafeHttpUrl(candidate)) {
-        s.logoUrl = candidate;
-      }
-    }
-
-    await saveDb();
-    return sendJson(res, 200, s);
+    return sendJson(res, 403, { error: "Studio name, logo, and contact details are fixed permanently." });
   }
 
   // Auth routes

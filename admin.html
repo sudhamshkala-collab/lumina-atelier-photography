@@ -35,7 +35,6 @@
         <div class="admin-tabs">
           <button type="button" class="admin-tab active" data-tab="panelMedia">Photos &amp; Videos</button>
           <button type="button" class="admin-tab" data-tab="panelEnquiries">Client Enquiries</button>
-          <button type="button" class="admin-tab" data-tab="panelBranding">Studio Name, Logo &amp; Contact</button>
           <button type="button" class="admin-tab" data-tab="panelSecurity">Security &amp; Password</button>
         </div>
 
@@ -82,75 +81,7 @@
           <div class="enquiry-list" id="adminEnquiryList"></div>
         </div>
 
-        <!-- Tab 3: Studio Branding -->
-        <div class="admin-panel" id="panelBranding">
-          <div style="max-width:720px;">
-            <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Customize Studio Identity</h2>
-            <p style="color:var(--ink-muted);margin-bottom:1.4rem;">
-              Update your studio name, logo, and contact info at any time.
-            </p>
-            <div class="form-alert" id="brandAlert"></div>
-            <form id="studioBrandForm" class="form-card">
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="bName">Studio Name</label>
-                  <input id="bName" name="name" type="text" required>
-                </div>
-                <div class="form-group">
-                  <label for="bEyebrow">Specialty Eyebrow</label>
-                  <input id="bEyebrow" name="eyebrow" type="text">
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="bTagline">Tagline</label>
-                <input id="bTagline" name="tagline" type="text">
-              </div>
-
-              <div class="form-group">
-                <label for="bDesc">Studio Bio / Description</label>
-                <textarea id="bDesc" name="description"></textarea>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="bPhone">Phone / WhatsApp</label>
-                  <input id="bPhone" name="phone" type="text">
-                </div>
-                <div class="form-group">
-                  <label for="bEmail">Public Contact Email</label>
-                  <input id="bEmail" name="email" type="email">
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="bLocation">Location</label>
-                  <input id="bLocation" name="location" type="text">
-                </div>
-                <div class="form-group">
-                  <label for="bHours">Studio Hours</label>
-                  <input id="bHours" name="hours" type="text">
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="bInsta">Instagram Handle</label>
-                  <input id="bInsta" name="instagram" type="text">
-                </div>
-                <div class="form-group">
-                  <label for="bLogoFile">Upload Custom Logo (Optional)</label>
-                  <input id="bLogoFile" name="logoFile" type="file" accept="image/*">
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn-primary">Save Studio Branding</button>
-            </form>
-          </div>
-        </div>
-
-        <!-- Tab 4: Security & Password -->
+        <!-- Tab 3: Security & Password -->
         <div class="admin-panel" id="panelSecurity">
           <div style="max-width:520px;">
             <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Owner Login Security</h2>
