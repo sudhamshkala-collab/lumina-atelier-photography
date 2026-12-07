@@ -162,7 +162,7 @@ function createInitialDb() {
       location: "Indiranagar, Bengaluru · Available Worldwide",
       hours: "Tue – Sun · 10:00 AM – 7:30 PM",
       instagram: "@kp.photography",
-      logoUrl: "images/studio-logo.svg",
+      logoUrl: "images/kp-logo.png",
       stats: [
         { num: "7+", label: "Years in Craft" },
         { num: "420+", label: "Stories Archived" },
