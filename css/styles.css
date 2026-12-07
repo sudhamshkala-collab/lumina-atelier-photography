@@ -1325,3 +1325,149 @@ body.cinema-mode {
     align-items: flex-start;
   }
 }
+
+/* ---------- Slide Switcher & Inline Owner Media Controls ---------- */
+.slide-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem;
+  background: var(--bg-stone);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  margin-top: 1.25rem;
+}
+
+.cinema-mode .slide-switcher {
+  background: var(--dark-card);
+  border-color: var(--dark-border);
+}
+
+.slide-tab {
+  padding: 0.48rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cinema-mode .slide-tab {
+  color: var(--dark-muted);
+}
+
+.slide-tab.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.cinema-mode .slide-tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.owner-studio-bar {
+  display: none;
+  margin-bottom: 2rem;
+  padding: 1.1rem 1.35rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.cinema-mode .owner-studio-bar {
+  background: var(--dark-card);
+  color: #f6f3ee;
+}
+
+.owner-studio-bar.visible {
+  display: block;
+}
+
+.owner-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.owner-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.owner-drawer {
+  display: none;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.cinema-mode .owner-drawer {
+  border-top-color: var(--dark-border);
+}
+
+.cinema-mode .owner-drawer input,
+.cinema-mode .owner-drawer select {
+  background: var(--dark);
+  color: #f6f3ee;
+  border-color: var(--dark-border);
+}
+
+.owner-drawer.open {
+  display: block;
+}
+
+.card-delete-btn {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 5;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(18, 18, 16, 0.82);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.card-delete-btn:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.video-card {
+  position: relative;
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  padding-right: 4.4rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.65rem;
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0.45rem;
+}
+
+.password-toggle:hover {
+  color: var(--accent);
+}
+
