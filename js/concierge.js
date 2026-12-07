@@ -73,13 +73,23 @@
     var form = document.getElementById("hostLoginForm");
     if (!form) return;
     var alertBox = document.getElementById("hostAlert");
+    var toggleBtn = document.getElementById("toggleHostPassword");
+    var passInput = document.getElementById("hostPassword");
+
+    if (toggleBtn && passInput) {
+      toggleBtn.addEventListener("click", function () {
+        var hidden = passInput.type === "password";
+        passInput.type = hidden ? "text" : "password";
+        toggleBtn.textContent = hidden ? "Hide" : "Show";
+      });
+    }
 
     if (window.LuminaApp.isOwner()) {
       window.LuminaApp.api("/api/auth/me")
         .then(function () {
-          showAlert(alertBox, "Already signed in as studio owner. Opening dashboard...", "success");
+          showAlert(alertBox, "Already signed in as studio owner. Opening Photos & Videos...", "success");
           setTimeout(function () {
-            window.location.href = "admin.html";
+            window.location.href = "photos.html";
           }, 500);
         })
         .catch(function () {
@@ -103,15 +113,15 @@
       })
         .then(function (res) {
           window.LuminaApp.setAuth(res.token, res.user);
-          showAlert(alertBox, "Welcome back, " + res.user.name + ". Redirecting to Dashboard...", "success");
+          showAlert(alertBox, "Welcome back, " + res.user.name + ". Opening Photos & Videos...", "success");
           setTimeout(function () {
-            window.location.href = "admin.html";
+            window.location.href = "photos.html";
           }, 600);
         })
         .catch(function (err) {
           showAlert(alertBox, err.message, "error");
           btn.disabled = false;
-          btn.textContent = "Sign In to Studio Dashboard";
+          btn.textContent = "Sign In & Open Photos / Videos";
         });
     });
   }
@@ -384,6 +394,43 @@
           .finally(function () {
             btn.disabled = false;
             btn.textContent = "Save Studio Branding";
+          });
+      });
+    }
+
+    // 4. Security & Change Password Form
+    var secForm = document.getElementById("changePasswordForm");
+    var secAlert = document.getElementById("securityAlert");
+    if (secForm) {
+      secForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var cur = document.getElementById("secCurrentPassword").value;
+        var next = document.getElementById("secNewPassword").value;
+        var confirm = document.getElementById("secConfirmPassword").value;
+        var btn = secForm.querySelector('button[type="submit"]');
+
+        if (next !== confirm) {
+          showAlert(secAlert, "New passwords do not match.", "error");
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = "Updating...";
+
+        window.LuminaApp.api("/api/auth/change-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ currentPassword: cur, newPassword: next }),
+        })
+          .then(function () {
+            showAlert(secAlert, "Owner password updated.", "success");
+            secForm.reset();
+          })
+          .catch(function (err) {
+            showAlert(secAlert, err.message, "error");
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = "Update Owner Password";
           });
       });
     }
