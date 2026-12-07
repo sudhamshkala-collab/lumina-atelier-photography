@@ -374,42 +374,7 @@
         });
     }
 
-    // 3. Studio Branding Form
-    var brandForm = document.getElementById("studioBrandForm");
-    var brandAlert = document.getElementById("brandAlert");
-
-    window.LuminaApp.api("/api/studio").then(function (studio) {
-      if (!brandForm || !studio) return;
-      ["name", "tagline", "eyebrow", "description", "phone", "email", "location", "hours", "instagram"].forEach(function (k) {
-        var field = brandForm.querySelector('[name="' + k + '"]');
-        if (field && studio[k]) field.value = studio[k];
-      });
-    });
-
-    if (brandForm) {
-      brandForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-        var btn = brandForm.querySelector('button[type="submit"]');
-        var fd = new FormData(brandForm);
-        btn.disabled = true;
-        btn.textContent = "Saving...";
-
-        window.LuminaApp.api("/api/studio", { method: "PUT", body: fd })
-          .then(function (updated) {
-            window.LuminaApp.applyStudioData(updated);
-            showAlert(brandAlert, "Studio branding updated across the website!", "success");
-          })
-          .catch(function (err) {
-            showAlert(brandAlert, err.message, "error");
-          })
-          .finally(function () {
-            btn.disabled = false;
-            btn.textContent = "Save Studio Branding";
-          });
-      });
-    }
-
-    // 4. Security & Change Password Form
+    // 3. Security & Change Password Form
     var secForm = document.getElementById("changePasswordForm");
     var secAlert = document.getElementById("securityAlert");
     if (secForm) {
