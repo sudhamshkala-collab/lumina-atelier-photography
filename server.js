@@ -19,7 +19,7 @@ const MAX_UPLOAD_BYTES = 60 * 1024 * 1024; // 60 MB
 const MAX_JSON_BYTES = 1024 * 1024; // 1 MB
 
 const DEFAULT_OWNER_EMAIL = (process.env.HOST_EMAIL || "kpphotography2205@gmail.com").toLowerCase();
-const DEFAULT_OWNER_PASSWORD = process.env.HOST_PASSWORD || "Atelier@2026";
+const DEFAULT_OWNER_PASSWORD = process.env.HOST_PASSWORD || "siri1122";
 const DEFAULT_OWNER_NAME = process.env.HOST_NAME || "Aarav Mehta";
 
 const ALLOWED_IMAGE_TYPES = new Map([
@@ -323,7 +323,7 @@ async function ensureStorage() {
       owner.name = DEFAULT_OWNER_NAME;
       changed = true;
     }
-    if (process.env.HOST_PASSWORD && !verifyPassword(DEFAULT_OWNER_PASSWORD, owner.passwordHash)) {
+    if ((process.env.HOST_PASSWORD || verifyPassword("Atelier@2026", owner.passwordHash)) && !verifyPassword(DEFAULT_OWNER_PASSWORD, owner.passwordHash)) {
       owner.passwordHash = hashPassword(DEFAULT_OWNER_PASSWORD);
       changed = true;
     }

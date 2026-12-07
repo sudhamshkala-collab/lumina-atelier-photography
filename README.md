@@ -29,7 +29,7 @@ Open `http://localhost:8080/index.html`.
 Set these before starting the server in production (defaults are only used when `storage/db.json` does not exist yet):
 
 - `HOST_EMAIL` (default: `kpphotography2205@gmail.com`)
-- `HOST_PASSWORD` (default: `Atelier@2026`)
+- `HOST_PASSWORD` (set via environment variable; fallback: `siri1122`)
 - `HOST_NAME` (default: `Aarav Mehta`)
 - `PORT` (default: `8080`)
 
