@@ -43,6 +43,7 @@
           <button type="button" class="admin-tab active" data-tab="panelMedia">Media Library</button>
           <button type="button" class="admin-tab" data-tab="panelEnquiries">Client Enquiries</button>
           <button type="button" class="admin-tab" data-tab="panelBranding">Studio Name, Logo &amp; Contact</button>
+          <button type="button" class="admin-tab" data-tab="panelSecurity">Security &amp; Password</button>
         </div>
 
         <!-- Tab 1: Media Library -->
@@ -178,6 +179,32 @@
               </div>
 
               <button type="submit" class="btn btn-primary">Save Studio Branding</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Tab 4: Security & Password -->
+        <div class="admin-panel" id="panelSecurity">
+          <div style="max-width:520px;">
+            <h2 style="font-size:1.9rem;margin-bottom:0.4rem;">Owner Login Security</h2>
+            <p style="color:var(--ink-muted);margin-bottom:1.4rem;">
+              Update your owner password (minimum 8 characters). In Vercel production, also set <code>HOST_EMAIL</code>, <code>HOST_PASSWORD</code>, and <code>SESSION_SECRET</code> under Project Environment Variables.
+            </p>
+            <div class="form-alert" id="securityAlert"></div>
+            <form id="changePasswordForm" class="form-card">
+              <div class="form-group">
+                <label for="secCurrentPassword">Current Password</label>
+                <input id="secCurrentPassword" name="currentPassword" type="password" required autocomplete="current-password">
+              </div>
+              <div class="form-group">
+                <label for="secNewPassword">New Password</label>
+                <input id="secNewPassword" name="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+              </div>
+              <div class="form-group">
+                <label for="secConfirmPassword">Confirm New Password</label>
+                <input id="secConfirmPassword" name="confirmPassword" type="password" required minlength="8" autocomplete="new-password">
+              </div>
+              <button type="submit" class="btn btn-primary">Update Owner Password</button>
             </form>
           </div>
         </div>

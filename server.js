@@ -75,6 +75,37 @@ const BLOCKED_EXACT_FILES = new Set([
 
 let sessionSecret = "";
 const revokedTokens = new Set();
+const loginAttempts = new Map();
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_LOGIN_ATTEMPTS = 8;
+
+function getClientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.trim()) return fwd.split(",")[0].trim();
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || now - entry.windowStart > LOGIN_WINDOW_MS) {
+    return { allowed: true };
+  }
+  if (entry.count >= MAX_LOGIN_ATTEMPTS) {
+    return { allowed: false, retryMinutes: Math.ceil((LOGIN_WINDOW_MS - (now - entry.windowStart)) / 60000) };
+  }
+  return { allowed: true };
+}
+
+function recordFailedLogin(ip) {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || now - entry.windowStart > LOGIN_WINDOW_MS) {
+    loginAttempts.set(ip, { count: 1, windowStart: now });
+  } else {
+    entry.count += 1;
+  }
+}
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -279,6 +310,27 @@ async function ensureStorage() {
     dbCache = createInitialDb();
     await saveDb();
   }
+
+  // Always sync owner credentials when explicit environment variables are provided
+  if (process.env.HOST_EMAIL || process.env.HOST_PASSWORD || process.env.HOST_NAME) {
+    const owner = dbCache.users.find((u) => u.role === "owner");
+    if (owner) {
+      let changed = false;
+      if (process.env.HOST_EMAIL && owner.email !== DEFAULT_OWNER_EMAIL) {
+        owner.email = DEFAULT_OWNER_EMAIL;
+        changed = true;
+      }
+      if (process.env.HOST_NAME && owner.name !== DEFAULT_OWNER_NAME) {
+        owner.name = DEFAULT_OWNER_NAME;
+        changed = true;
+      }
+      if (process.env.HOST_PASSWORD && !verifyPassword(DEFAULT_OWNER_PASSWORD, owner.passwordHash)) {
+        owner.passwordHash = hashPassword(DEFAULT_OWNER_PASSWORD);
+        changed = true;
+      }
+      if (changed) await saveDb();
+    }
+  }
 }
 
 async function saveDb() {
@@ -428,13 +480,22 @@ async function handleApi(req, res, urlObj) {
 
   // Auth routes
   if (pathname === "/api/auth/login" && method === "POST") {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(ip);
+    if (!limit.allowed) {
+      return sendJson(res, 429, {
+        error: `Too many failed sign-in attempts. Try again in ${limit.retryMinutes} minute(s).`,
+      });
+    }
     const body = await readJsonBody(req);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const user = dbCache.users.find((u) => u.email.toLowerCase() === email);
     if (!user || !verifyPassword(password, user.passwordHash)) {
+      recordFailedLogin(ip);
       return sendJson(res, 401, { error: "Invalid studio email or password." });
     }
+    loginAttempts.delete(ip);
     const token = signToken({
       sub: user.id,
       role: user.role,
@@ -443,7 +504,25 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, {
       token,
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      persistentStorage: !IS_VERCEL,
     });
+  }
+
+  if (pathname === "/api/auth/change-password" && method === "POST") {
+    const auth = requireOwner(req, res);
+    if (!auth) return;
+    const body = await readJsonBody(req);
+    const currentPassword = String(body.currentPassword || "");
+    const newPassword = String(body.newPassword || "");
+    if (!verifyPassword(currentPassword, auth.user.passwordHash)) {
+      return sendJson(res, 401, { error: "Current password is incorrect." });
+    }
+    if (newPassword.length < 8) {
+      return sendJson(res, 400, { error: "New password must be at least 8 characters." });
+    }
+    auth.user.passwordHash = hashPassword(newPassword);
+    await saveDb();
+    return sendJson(res, 200, { ok: true });
   }
 
   if (pathname === "/api/auth/logout" && method === "POST") {
@@ -456,7 +535,10 @@ async function handleApi(req, res, urlObj) {
     const auth = getAuthUser(req);
     if (!auth) return sendJson(res, 401, { error: "Not authenticated." });
     const { id, name, email, role } = auth.user;
-    return sendJson(res, 200, { user: { id, name, email, role } });
+    return sendJson(res, 200, {
+      user: { id, name, email, role },
+      persistentStorage: !IS_VERCEL,
+    });
   }
 
   // Media routes
