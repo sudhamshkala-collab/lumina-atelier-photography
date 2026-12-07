@@ -3,7 +3,6 @@
   var filteredPhotos = [];
   var activeCategory = "All";
   var currentLightboxIndex = 0;
-  var ownerVerified = false;
 
   function makePhotoCard(item, index) {
     var fig = document.createElement("figure");
@@ -15,7 +14,7 @@
 
     var img = document.createElement("img");
     img.src = item.url;
-    img.alt = item.title || "Photo Frame";
+    img.alt = item.title || "KP Photography Frame";
     img.loading = "lazy";
 
     var overlay = document.createElement("figcaption");
@@ -23,10 +22,10 @@
 
     var meta = document.createElement("div");
     meta.className = "mono";
-    meta.textContent = [item.category || "Editorial", item.camera || ""].filter(Boolean).join(" · ");
+    meta.textContent = [item.category || "Gallery", item.camera || ""].filter(Boolean).join(" · ");
 
     var h3 = document.createElement("h3");
-    h3.textContent = item.title || "Untitled Frame";
+    h3.textContent = item.title || "KP Photography";
 
     overlay.appendChild(meta);
     overlay.appendChild(h3);
@@ -37,25 +36,6 @@
       overlay.appendChild(cap);
     }
 
-    if (ownerVerified) {
-      var delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "card-delete-btn";
-      delBtn.textContent = "Delete";
-      delBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (!window.confirm('Delete "' + item.title + '"?')) return;
-        window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
-          .then(function () {
-            loadPhotos();
-          })
-          .catch(function (err) {
-            window.alert(err.message);
-          });
-      });
-      fig.appendChild(delBtn);
-    }
-
     fig.appendChild(img);
     fig.appendChild(overlay);
     return fig;
@@ -64,24 +44,6 @@
   function makeVideoCard(item) {
     var card = document.createElement("article");
     card.className = "video-card";
-
-    if (ownerVerified) {
-      var delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "card-delete-btn";
-      delBtn.textContent = "Delete";
-      delBtn.addEventListener("click", function () {
-        if (!window.confirm('Delete "' + item.title + '"?')) return;
-        window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
-          .then(function () {
-            loadVideos();
-          })
-          .catch(function (err) {
-            window.alert(err.message);
-          });
-      });
-      card.appendChild(delBtn);
-    }
 
     var video = document.createElement("video");
     video.controls = true;
@@ -101,7 +63,7 @@
     meta.textContent = [item.category || "Film", item.camera || ""].filter(Boolean).join(" · ");
 
     var h3 = document.createElement("h3");
-    h3.textContent = item.title || "Untitled Film";
+    h3.textContent = item.title || "KP Photography Film";
 
     var p = document.createElement("p");
     p.textContent = item.caption || "Motion picture crafted at KP Photography.";
@@ -174,7 +136,7 @@
     document.getElementById("lightboxImg").src = item.url;
     document.getElementById("lightboxImg").alt = item.title || "Photo";
     document.getElementById("lightboxMeta").textContent = [item.category || "Photo", item.camera || ""].filter(Boolean).join(" · ");
-    document.getElementById("lightboxTitle").textContent = item.title || "Untitled";
+    document.getElementById("lightboxTitle").textContent = item.title || "";
     document.getElementById("lightboxCaption").textContent = item.caption || "";
     lightbox.classList.add("open");
     lightbox.setAttribute("aria-hidden", "false");
@@ -272,7 +234,7 @@
           grid.innerHTML =
             '<div class="cinema-empty-card" style="grid-column:1/-1;">' +
             '<h3 style="margin-bottom:0.5rem;">Screening Room Ready</h3>' +
-            "<p>No films uploaded yet. Studio owners can upload MP4 or WebM films right above.</p>" +
+            "<p>No films published yet.</p>" +
             "</div>";
           return;
         }
@@ -285,124 +247,14 @@
       });
   }
 
-  function initOwnerInlineStudio() {
-    var bar = document.getElementById("ownerMediaBar");
-    if (!bar || !window.LuminaApp.isOwner()) return;
-
-    window.LuminaApp.api("/api/auth/me")
-      .then(function (res) {
-        ownerVerified = Boolean(res && res.user && res.user.role === "owner");
-        if (!ownerVerified) return;
-
-        bar.classList.add("visible");
-        var note = document.getElementById("ownerStorageNote");
-        if (note && res.persistentStorage === false) {
-          note.textContent = "Owner mode active · Note: Vercel serverless preview uses temporary storage unless connected to persistent storage.";
-        }
-
-        // Re-render cards so Delete buttons appear for the verified owner
-        if (document.getElementById("photoGallery")) renderPhotoGrid();
-        if (document.getElementById("videoGrid")) loadVideos();
-
-        var drawer = document.getElementById("ownerUploadDrawer");
-        var typeSelect = document.getElementById("inlineMediaType");
-        var addPhotoBtn = document.getElementById("openAddPhotoBtn");
-        var addVideoBtn = document.getElementById("openAddVideoBtn");
-        var closeBtn = document.getElementById("closeInlineDrawer");
-        var form = document.getElementById("inlineMediaForm");
-        var alertBox = document.getElementById("inlineMediaAlert");
-
-        function openWithType(mediaType) {
-          if (typeSelect) typeSelect.value = mediaType;
-          if (drawer) drawer.classList.add("open");
-          if (alertBox) alertBox.className = "form-alert";
-        }
-
-        if (addPhotoBtn) addPhotoBtn.addEventListener("click", function () { openWithType("photo"); });
-        if (addVideoBtn) addVideoBtn.addEventListener("click", function () { openWithType("video"); });
-        if (closeBtn && drawer) {
-          closeBtn.addEventListener("click", function () {
-            drawer.classList.remove("open");
-          });
-        }
-
-        if (form) {
-          form.addEventListener("submit", function (e) {
-            e.preventDefault();
-            var btn = form.querySelector('button[type="submit"]');
-            var type = typeSelect.value;
-            var title = document.getElementById("inlineMediaTitle").value.trim();
-            var category = document.getElementById("inlineMediaCategory").value.trim();
-            var camera = document.getElementById("inlineMediaCamera").value.trim();
-            var caption = document.getElementById("inlineMediaCaption").value.trim();
-            var url = document.getElementById("inlineMediaUrl").value.trim();
-            var fileInput = document.getElementById("inlineMediaFile");
-            var file = fileInput.files && fileInput.files[0];
-
-            if (!file && !url) {
-              alertBox.textContent = "Please choose a file to upload or enter a media URL.";
-              alertBox.className = "form-alert show error";
-              return;
-            }
-
-            var fd = new FormData();
-            fd.append("type", type);
-            fd.append("title", title);
-            fd.append("category", category);
-            fd.append("camera", camera);
-            fd.append("caption", caption);
-            if (file) fd.append("file", file);
-            else fd.append("url", url);
-
-            btn.disabled = true;
-            btn.textContent = "Publishing...";
-
-            window.LuminaApp.api("/api/media", { method: "POST", body: fd })
-              .then(function () {
-                var defaultType = bar.dataset.defaultType || "photo";
-                alertBox.textContent =
-                  type === defaultType
-                    ? "Published! Your new " + type + " is now live below."
-                    : "Published! Open the " + (type === "video" ? "Videos / Cinema" : "Photos") + " slide to view it.";
-                alertBox.className = "form-alert show success";
-                form.reset();
-                typeSelect.value = defaultType;
-                if (type === "photo" && document.getElementById("photoGallery")) loadPhotos();
-                if (type === "video" && document.getElementById("videoGrid")) loadVideos();
-              })
-              .catch(function (err) {
-                alertBox.textContent = err.message;
-                alertBox.className = "form-alert show error";
-              })
-              .finally(function () {
-                btn.disabled = false;
-                btn.textContent = "Publish Now";
-              });
-          });
-        }
-      })
-      .catch(function () {
-        window.LuminaApp.clearAuth();
-      });
-  }
-
-  function initPhotosPage() {
-    var grid = document.getElementById("photoGallery");
-    if (!grid) return;
-    loadPhotos();
-    initLightbox();
-  }
-
-  function initVideosPage() {
-    var grid = document.getElementById("videoGrid");
-    if (!grid) return;
-    loadVideos();
-  }
-
   document.addEventListener("DOMContentLoaded", function () {
     initHomePreview();
-    initPhotosPage();
-    initVideosPage();
-    initOwnerInlineStudio();
+    if (document.getElementById("photoGallery")) {
+      loadPhotos();
+      initLightbox();
+    }
+    if (document.getElementById("videoGrid")) {
+      loadVideos();
+    }
   });
 })();

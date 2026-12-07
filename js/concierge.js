@@ -20,17 +20,16 @@
       var btn = form.querySelector('button[type="submit"]');
       var payload = {
         name: (form.querySelector('[name="name"]') || {}).value || "",
-        email: (form.querySelector('[name="email"]') || {}).value || "",
         phone: (form.querySelector('[name="phone"]') || {}).value || "",
+        address: (form.querySelector('[name="address"]') || {}).value || "",
         eventType: (form.querySelector('[name="eventType"]') || {}).value || "",
-        eventDate: (form.querySelector('[name="eventDate"]') || {}).value || "",
         package: (form.querySelector('[name="package"]') || {}).value || "",
         notes: (form.querySelector('[name="notes"]') || {}).value || "",
       };
 
       btn.disabled = true;
       var originalLabel = btn.textContent;
-      btn.textContent = "Sending enquiry...";
+      btn.textContent = "Submitting...";
 
       window.LuminaApp.api("/api/enquiries", {
         method: "POST",
@@ -38,17 +37,21 @@
         body: JSON.stringify(payload),
       })
         .then(function () {
-          window.LuminaApp.setGuest({ name: payload.name, email: payload.email });
+          window.LuminaApp.setGuest({
+            name: payload.name,
+            phone: payload.phone,
+            address: payload.address,
+          });
           showAlert(
             alertBox,
-            "Thank you, " + payload.name + ". Your session enquiry has been received by the studio.",
+            "Welcome, " + payload.name + ". Your details have been sent to KP Photography.",
             "success"
           );
           form.reset();
           if (redirectOnSuccess) {
             setTimeout(function () {
               window.location.href = redirectOnSuccess;
-            }, 1100);
+            }, 800);
           }
         })
         .catch(function (err) {
@@ -59,14 +62,6 @@
           btn.textContent = originalLabel;
         });
     });
-
-    var guestBtn = document.getElementById("guestEnterBtn");
-    if (guestBtn) {
-      guestBtn.addEventListener("click", function () {
-        window.LuminaApp.setGuest({ guest: true });
-        window.location.href = "index.html";
-      });
-    }
   }
 
   function initHostLogin() {
@@ -87,10 +82,10 @@
     if (window.LuminaApp.isOwner()) {
       window.LuminaApp.api("/api/auth/me")
         .then(function () {
-          showAlert(alertBox, "Already signed in as studio owner. Opening Photos & Videos...", "success");
+          showAlert(alertBox, "Already signed in as host. Opening Host Studio...", "success");
           setTimeout(function () {
-            window.location.href = "photos.html";
-          }, 500);
+            window.location.href = "admin.html";
+          }, 450);
         })
         .catch(function () {
           window.LuminaApp.clearAuth();
@@ -113,15 +108,15 @@
       })
         .then(function (res) {
           window.LuminaApp.setAuth(res.token, res.user);
-          showAlert(alertBox, "Welcome back, " + res.user.name + ". Opening Photos & Videos...", "success");
+          showAlert(alertBox, "Welcome back, " + res.user.name + ". Opening Host Studio...", "success");
           setTimeout(function () {
-            window.location.href = "photos.html";
-          }, 600);
+            window.location.href = "admin.html";
+          }, 500);
         })
         .catch(function (err) {
           showAlert(alertBox, err.message, "error");
           btn.disabled = false;
-          btn.textContent = "Sign In & Open Photos / Videos";
+          btn.textContent = "Sign In to Host Studio";
         });
     });
   }
@@ -135,11 +130,18 @@
       return;
     }
 
-    // Verify token is still valid server-side
-    window.LuminaApp.api("/api/auth/me").catch(function () {
-      window.LuminaApp.clearAuth();
-      window.location.href = "host.html";
-    });
+    window.LuminaApp.api("/api/auth/me")
+      .then(function (res) {
+        var banner = document.getElementById("hostStorageBanner");
+        if (banner && res && res.persistentStorage === false) {
+          banner.textContent =
+            "Upload photos or videos directly from your device. (Note: Vercel preview uses temporary storage unless connected to a persistent database/blob store.)";
+        }
+      })
+      .catch(function () {
+        window.LuminaApp.clearAuth();
+        window.location.href = "host.html";
+      });
 
     // Tab switching
     var tabs = document.querySelectorAll(".admin-tab");
@@ -152,16 +154,24 @@
       });
     });
 
-    // 1. Media Upload & List
+    // 1. Simplified Host Media Upload (ONLY type + file(s))
     var mediaForm = document.getElementById("mediaUploadForm");
+    var mediaTypeEl = document.getElementById("mediaType");
+    var mediaFileEl = document.getElementById("mediaFile");
     var mediaAlert = document.getElementById("mediaAlert");
     var mediaList = document.getElementById("adminMediaList");
+
+    if (mediaTypeEl && mediaFileEl) {
+      mediaTypeEl.addEventListener("change", function () {
+        mediaFileEl.accept = mediaTypeEl.value === "video" ? "video/*" : "image/*";
+      });
+    }
 
     function loadAdminMedia() {
       window.LuminaApp.api("/api/media")
         .then(function (items) {
           if (!items.length) {
-            mediaList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No media items in library yet.</p>';
+            mediaList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No photos or videos uploaded yet.</p>';
             return;
           }
           mediaList.innerHTML = "";
@@ -174,7 +184,7 @@
             if (item.type === "photo") {
               var img = document.createElement("img");
               img.src = item.url;
-              img.alt = item.title;
+              img.alt = item.title || "Photo";
               thumb.appendChild(img);
             } else {
               var vid = document.createElement("video");
@@ -188,10 +198,11 @@
             }
 
             var info = document.createElement("div");
+            var dateStr = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "";
             info.innerHTML =
-              "<strong>" + window.LuminaApp.escapeHtml(item.title) + "</strong>" +
+              "<strong>" + window.LuminaApp.escapeHtml(item.type === "photo" ? "Photo" : "Video") + "</strong>" +
               '<div class="mono" style="font-size:0.72rem;color:var(--ink-muted);margin-top:0.2rem;">' +
-              window.LuminaApp.escapeHtml(item.type.toUpperCase() + " · " + (item.category || "General") + (item.camera ? " · " + item.camera : "")) +
+              window.LuminaApp.escapeHtml([item.title, dateStr].filter(Boolean).join(" · ")) +
               "</div>";
 
             var del = document.createElement("button");
@@ -199,10 +210,10 @@
             del.className = "btn btn-danger-outline btn-sm";
             del.textContent = "Delete";
             del.addEventListener("click", function () {
-              if (!window.confirm('Remove "' + item.title + '" from the portfolio?')) return;
+              if (!window.confirm("Remove this " + item.type + " from the website?")) return;
               window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
                 .then(function () {
-                  showAlert(mediaAlert, "Media removed.", "success");
+                  showAlert(mediaAlert, "Removed from website.", "success");
                   loadAdminMedia();
                 })
                 .catch(function (err) {
@@ -222,52 +233,50 @@
     }
 
     if (mediaForm) {
-      mediaForm.addEventListener("submit", function (e) {
+      mediaForm.addEventListener("submit", async function (e) {
         e.preventDefault();
         var btn = mediaForm.querySelector('button[type="submit"]');
-        var type = document.getElementById("mediaType").value;
-        var title = document.getElementById("mediaTitle").value.trim();
-        var category = document.getElementById("mediaCategory").value.trim();
-        var camera = document.getElementById("mediaCamera").value.trim();
-        var caption = document.getElementById("mediaCaption").value.trim();
-        var url = document.getElementById("mediaUrl").value.trim();
-        var fileInput = document.getElementById("mediaFile");
-        var file = fileInput.files && fileInput.files[0];
+        var type = mediaTypeEl.value;
+        var files = mediaFileEl.files ? Array.from(mediaFileEl.files) : [];
 
-        if (!file && !url) {
-          showAlert(mediaAlert, "Please select a file to upload or paste an external URL.", "error");
+        if (!files.length) {
+          showAlert(mediaAlert, "Please select at least one photo or video file.", "error");
           return;
         }
 
-        var fd = new FormData();
-        fd.append("type", type);
-        fd.append("title", title);
-        fd.append("category", category);
-        fd.append("camera", camera);
-        fd.append("caption", caption);
-        if (file) fd.append("file", file);
-        else fd.append("url", url);
-
         btn.disabled = true;
-        btn.textContent = "Publishing...";
+        var uploadedCount = 0;
 
-        window.LuminaApp.api("/api/media", { method: "POST", body: fd })
-          .then(function () {
-            showAlert(mediaAlert, "Published to your public " + (type === "photo" ? "Photos" : "Cinema") + " page.", "success");
-            mediaForm.reset();
-            loadAdminMedia();
-          })
-          .catch(function (err) {
-            showAlert(mediaAlert, err.message, "error");
-          })
-          .finally(function () {
-            btn.disabled = false;
-            btn.textContent = "Publish to Portfolio";
-          });
+        try {
+          for (var i = 0; i < files.length; i++) {
+            var file = files[i];
+            btn.textContent = "Uploading " + (i + 1) + " of " + files.length + "...";
+            var fd = new FormData();
+            fd.append("type", type);
+            fd.append("file", file);
+            await window.LuminaApp.api("/api/media", { method: "POST", body: fd });
+            uploadedCount += 1;
+          }
+          showAlert(
+            mediaAlert,
+            "Uploaded " + uploadedCount + " " + type + (uploadedCount === 1 ? "" : "s") + " to the public website.",
+            "success"
+          );
+          mediaForm.reset();
+          mediaTypeEl.value = type;
+          mediaFileEl.accept = type === "video" ? "video/*" : "image/*";
+          loadAdminMedia();
+        } catch (err) {
+          showAlert(mediaAlert, err.message, "error");
+          if (uploadedCount > 0) loadAdminMedia();
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Upload to Website";
+        }
       });
     }
 
-    // 2. Client Enquiries
+    // 2. Client Enquiries (Name, Contact Number, Event Address)
     var enquiryList = document.getElementById("adminEnquiryList");
     var enquiryAlert = document.getElementById("enquiryAlert");
 
@@ -275,34 +284,36 @@
       window.LuminaApp.api("/api/enquiries")
         .then(function (items) {
           if (!items.length) {
-            enquiryList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No booking enquiries yet.</p>';
+            enquiryList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No client enquiries yet.</p>';
             return;
           }
           enquiryList.innerHTML = "";
           items.forEach(function (enq) {
             var card = document.createElement("div");
             card.className = "enquiry-card";
-            var dateStr = enq.createdAt ? new Date(enq.createdAt).toLocaleDateString() : "";
+            var dateStr = enq.createdAt ? new Date(enq.createdAt).toLocaleString() : "";
 
             card.innerHTML =
               '<div class="enquiry-top">' +
               "<div><strong>" + window.LuminaApp.escapeHtml(enq.name) + "</strong> · " +
-              '<span class="mono" style="font-size:0.78rem;color:var(--ink-muted);">' +
-              window.LuminaApp.escapeHtml(enq.email + (enq.phone ? " · " + enq.phone : "")) +
+              '<span class="mono" style="font-size:0.8rem;color:var(--ink-soft);">' +
+              window.LuminaApp.escapeHtml(enq.phone || enq.email || "") +
               "</span></div>" +
               '<span class="status-badge ' + window.LuminaApp.escapeHtml(enq.status) + '">' +
               window.LuminaApp.escapeHtml(enq.status) +
               "</span></div>" +
-              '<div class="mono" style="font-size:0.74rem;color:var(--accent);">' +
-              window.LuminaApp.escapeHtml(
-                [enq.eventType, enq.package, enq.eventDate ? "Date: " + enq.eventDate : "", dateStr ? "Sent: " + dateStr : ""]
-                  .filter(Boolean)
-                  .join(" · ")
-              ) +
+              '<div style="font-size:0.9rem;color:var(--ink-soft);"><strong>Event Address:</strong> ' +
+              window.LuminaApp.escapeHtml(enq.address || "Not provided") +
               "</div>" +
-              '<p style="font-size:0.9rem;color:var(--ink-soft);">' +
-              window.LuminaApp.escapeHtml(enq.notes || "No additional notes.") +
-              "</p>";
+              (enq.notes || enq.eventType || enq.package
+                ? '<div class="mono" style="font-size:0.74rem;color:var(--ink-muted);">' +
+                  window.LuminaApp.escapeHtml(
+                    [enq.eventType, enq.package, enq.notes, dateStr].filter(Boolean).join(" · ")
+                  ) +
+                  "</div>"
+                : '<div class="mono" style="font-size:0.74rem;color:var(--ink-muted);">' +
+                  window.LuminaApp.escapeHtml(dateStr) +
+                  "</div>");
 
             var controls = document.createElement("div");
             controls.style.display = "flex";

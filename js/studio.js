@@ -15,6 +15,14 @@
     }
   }
 
+  function getGuest() {
+    try {
+      return JSON.parse(localStorage.getItem(GUEST_KEY));
+    } catch {
+      return null;
+    }
+  }
+
   function setAuth(token, user) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -23,6 +31,10 @@
   function clearAuth() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+  }
+
+  function clearGuest() {
+    localStorage.removeItem(GUEST_KEY);
   }
 
   function isOwner() {
@@ -129,37 +141,60 @@
       });
   }
 
+  function enforcePublicEntry() {
+    var pageType = document.body ? document.body.dataset.page : "";
+    if (pageType === "public" && !getGuest()) {
+      window.location.replace("start.html");
+      return false;
+    }
+    return true;
+  }
+
   function renderNavActions() {
     var box = document.getElementById("navActions");
     if (!box) return;
-    var user = getUser();
+    var pageType = document.body ? document.body.dataset.page : "";
 
-    if (user && user.role === "owner" && getToken()) {
+    if (pageType === "host") {
+      var user = getUser();
+      if (user && user.role === "owner" && getToken()) {
+        box.innerHTML =
+          '<span class="user-chip hide-sm">' + escapeHtml(user.name) + "</span>" +
+          '<button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>';
+
+        var btn = document.getElementById("logoutBtn");
+        if (btn) {
+          btn.addEventListener("click", function () {
+            var done = function () {
+              clearAuth();
+              window.location.href = "host.html";
+            };
+            api("/api/auth/logout", { method: "POST" }).then(done, done);
+          });
+        }
+      } else {
+        box.innerHTML = "";
+      }
+      return;
+    }
+
+    // Public header: never show host login or dashboard links
+    var guest = getGuest();
+    if (guest && guest.name) {
       box.innerHTML =
-        '<span class="user-chip hide-sm">' + escapeHtml(user.name) + "</span>" +
-        '<a class="btn btn-accent btn-sm" href="admin.html">Dashboard</a>' +
-        '<button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>';
+        '<span class="user-chip hide-sm">Hi, ' + escapeHtml(guest.name.split(" ")[0]) + "</span>" +
+        '<a class="btn btn-primary btn-sm" href="about.html#contact">Enquire</a>' +
+        '<button type="button" class="btn btn-outline btn-sm hide-sm" id="guestSignOutBtn">Switch Visitor</button>';
 
-      var btn = document.getElementById("logoutBtn");
-      if (btn) {
-        btn.addEventListener("click", function () {
-          var done = function () {
-            clearAuth();
-            window.location.href = "host.html";
-          };
-          api("/api/auth/logout", { method: "POST" }).then(done, done);
+      var signOutBtn = document.getElementById("guestSignOutBtn");
+      if (signOutBtn) {
+        signOutBtn.addEventListener("click", function () {
+          clearGuest();
+          window.location.href = "start.html";
         });
       }
     } else {
-      var guest = null;
-      try { guest = JSON.parse(localStorage.getItem(GUEST_KEY)); } catch { guest = null; }
-      var greeting = guest && guest.name
-        ? '<span class="user-chip hide-sm">Hi, ' + escapeHtml(guest.name.split(" ")[0]) + "</span>"
-        : "";
-      box.innerHTML =
-        greeting +
-        '<a class="btn btn-outline btn-sm hide-sm" href="host.html">Host</a>' +
-        '<a class="btn btn-primary btn-sm" href="start.html">Book Session</a>';
+      box.innerHTML = '<a class="btn btn-primary btn-sm" href="start.html">Visitor Sign-In</a>';
     }
   }
 
@@ -204,8 +239,10 @@
     api: api,
     getToken: getToken,
     getUser: getUser,
+    getGuest: getGuest,
     setAuth: setAuth,
     clearAuth: clearAuth,
+    clearGuest: clearGuest,
     isOwner: isOwner,
     escapeHtml: escapeHtml,
     applyStudioData: applyStudioData,
@@ -216,6 +253,7 @@
   };
 
   document.addEventListener("DOMContentLoaded", function () {
+    if (!enforcePublicEntry()) return;
     var yearEl = document.getElementById("year");
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
     initNavToggle();
