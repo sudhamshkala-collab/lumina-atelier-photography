@@ -1,0 +1,401 @@
+(function () {
+  function showAlert(el, message, type) {
+    if (!el) return;
+    el.textContent = message;
+    el.className = "form-alert show " + (type || "error");
+  }
+
+  function initEnquiryForm(formId, alertId, redirectOnSuccess) {
+    var form = document.getElementById(formId);
+    if (!form) return;
+    var alertBox = document.getElementById(alertId);
+
+    var params = new URLSearchParams(window.location.search);
+    var pkgParam = params.get("package");
+    var pkgEl = form.querySelector('[name="package"]');
+    if (pkgParam && pkgEl) pkgEl.value = pkgParam;
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('button[type="submit"]');
+      var payload = {
+        name: (form.querySelector('[name="name"]') || {}).value || "",
+        email: (form.querySelector('[name="email"]') || {}).value || "",
+        phone: (form.querySelector('[name="phone"]') || {}).value || "",
+        eventType: (form.querySelector('[name="eventType"]') || {}).value || "",
+        eventDate: (form.querySelector('[name="eventDate"]') || {}).value || "",
+        package: (form.querySelector('[name="package"]') || {}).value || "",
+        notes: (form.querySelector('[name="notes"]') || {}).value || "",
+      };
+
+      btn.disabled = true;
+      var originalLabel = btn.textContent;
+      btn.textContent = "Sending enquiry...";
+
+      window.LuminaApp.api("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+        .then(function () {
+          window.LuminaApp.setGuest({ name: payload.name, email: payload.email });
+          showAlert(
+            alertBox,
+            "Thank you, " + payload.name + ". Your session enquiry has been received by the studio.",
+            "success"
+          );
+          form.reset();
+          if (redirectOnSuccess) {
+            setTimeout(function () {
+              window.location.href = redirectOnSuccess;
+            }, 1100);
+          }
+        })
+        .catch(function (err) {
+          showAlert(alertBox, err.message, "error");
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+        });
+    });
+
+    var guestBtn = document.getElementById("guestEnterBtn");
+    if (guestBtn) {
+      guestBtn.addEventListener("click", function () {
+        window.LuminaApp.setGuest({ guest: true });
+        window.location.href = "index.html";
+      });
+    }
+  }
+
+  function initHostLogin() {
+    var form = document.getElementById("hostLoginForm");
+    if (!form) return;
+    var alertBox = document.getElementById("hostAlert");
+
+    if (window.LuminaApp.isOwner()) {
+      window.LuminaApp.api("/api/auth/me")
+        .then(function () {
+          showAlert(alertBox, "Already signed in as studio owner. Opening dashboard...", "success");
+          setTimeout(function () {
+            window.location.href = "admin.html";
+          }, 500);
+        })
+        .catch(function () {
+          window.LuminaApp.clearAuth();
+        });
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('button[type="submit"]');
+      var email = document.getElementById("hostEmail").value.trim();
+      var password = document.getElementById("hostPassword").value;
+
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      window.LuminaApp.api("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, password: password }),
+      })
+        .then(function (res) {
+          window.LuminaApp.setAuth(res.token, res.user);
+          showAlert(alertBox, "Welcome back, " + res.user.name + ". Redirecting to Dashboard...", "success");
+          setTimeout(function () {
+            window.location.href = "admin.html";
+          }, 600);
+        })
+        .catch(function (err) {
+          showAlert(alertBox, err.message, "error");
+          btn.disabled = false;
+          btn.textContent = "Sign In to Studio Dashboard";
+        });
+    });
+  }
+
+  function initAdminDashboard() {
+    var dashboardRoot = document.getElementById("adminDashboard");
+    if (!dashboardRoot) return;
+
+    if (!window.LuminaApp.isOwner()) {
+      window.location.href = "host.html";
+      return;
+    }
+
+    // Verify token is still valid server-side
+    window.LuminaApp.api("/api/auth/me").catch(function () {
+      window.LuminaApp.clearAuth();
+      window.location.href = "host.html";
+    });
+
+    // Tab switching
+    var tabs = document.querySelectorAll(".admin-tab");
+    var panels = document.querySelectorAll(".admin-panel");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var target = tab.dataset.tab;
+        tabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
+        panels.forEach(function (p) { p.classList.toggle("active", p.id === target); });
+      });
+    });
+
+    // 1. Media Upload & List
+    var mediaForm = document.getElementById("mediaUploadForm");
+    var mediaAlert = document.getElementById("mediaAlert");
+    var mediaList = document.getElementById("adminMediaList");
+
+    function loadAdminMedia() {
+      window.LuminaApp.api("/api/media")
+        .then(function (items) {
+          if (!items.length) {
+            mediaList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No media items in library yet.</p>';
+            return;
+          }
+          mediaList.innerHTML = "";
+          items.forEach(function (item) {
+            var row = document.createElement("div");
+            row.className = "media-row";
+
+            var thumb = document.createElement("div");
+            thumb.className = "media-thumb";
+            if (item.type === "photo") {
+              var img = document.createElement("img");
+              img.src = item.url;
+              img.alt = item.title;
+              thumb.appendChild(img);
+            } else {
+              var vid = document.createElement("video");
+              vid.muted = true;
+              vid.preload = "metadata";
+              var src = document.createElement("source");
+              src.src = item.url;
+              src.type = item.mimeType || "video/mp4";
+              vid.appendChild(src);
+              thumb.appendChild(vid);
+            }
+
+            var info = document.createElement("div");
+            info.innerHTML =
+              "<strong>" + window.LuminaApp.escapeHtml(item.title) + "</strong>" +
+              '<div class="mono" style="font-size:0.72rem;color:var(--ink-muted);margin-top:0.2rem;">' +
+              window.LuminaApp.escapeHtml(item.type.toUpperCase() + " · " + (item.category || "General") + (item.camera ? " · " + item.camera : "")) +
+              "</div>";
+
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn btn-danger-outline btn-sm";
+            del.textContent = "Delete";
+            del.addEventListener("click", function () {
+              if (!window.confirm('Remove "' + item.title + '" from the portfolio?')) return;
+              window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
+                .then(function () {
+                  showAlert(mediaAlert, "Media removed.", "success");
+                  loadAdminMedia();
+                })
+                .catch(function (err) {
+                  showAlert(mediaAlert, err.message, "error");
+                });
+            });
+
+            row.appendChild(thumb);
+            row.appendChild(info);
+            row.appendChild(del);
+            mediaList.appendChild(row);
+          });
+        })
+        .catch(function (err) {
+          mediaList.innerHTML = '<p class="mono">' + window.LuminaApp.escapeHtml(err.message) + "</p>";
+        });
+    }
+
+    if (mediaForm) {
+      mediaForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var btn = mediaForm.querySelector('button[type="submit"]');
+        var type = document.getElementById("mediaType").value;
+        var title = document.getElementById("mediaTitle").value.trim();
+        var category = document.getElementById("mediaCategory").value.trim();
+        var camera = document.getElementById("mediaCamera").value.trim();
+        var caption = document.getElementById("mediaCaption").value.trim();
+        var url = document.getElementById("mediaUrl").value.trim();
+        var fileInput = document.getElementById("mediaFile");
+        var file = fileInput.files && fileInput.files[0];
+
+        if (!file && !url) {
+          showAlert(mediaAlert, "Please select a file to upload or paste an external URL.", "error");
+          return;
+        }
+
+        var fd = new FormData();
+        fd.append("type", type);
+        fd.append("title", title);
+        fd.append("category", category);
+        fd.append("camera", camera);
+        fd.append("caption", caption);
+        if (file) fd.append("file", file);
+        else fd.append("url", url);
+
+        btn.disabled = true;
+        btn.textContent = "Publishing...";
+
+        window.LuminaApp.api("/api/media", { method: "POST", body: fd })
+          .then(function () {
+            showAlert(mediaAlert, "Published to your public " + (type === "photo" ? "Photos" : "Cinema") + " page.", "success");
+            mediaForm.reset();
+            loadAdminMedia();
+          })
+          .catch(function (err) {
+            showAlert(mediaAlert, err.message, "error");
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = "Publish to Portfolio";
+          });
+      });
+    }
+
+    // 2. Client Enquiries
+    var enquiryList = document.getElementById("adminEnquiryList");
+    var enquiryAlert = document.getElementById("enquiryAlert");
+
+    function loadEnquiries() {
+      window.LuminaApp.api("/api/enquiries")
+        .then(function (items) {
+          if (!items.length) {
+            enquiryList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No booking enquiries yet.</p>';
+            return;
+          }
+          enquiryList.innerHTML = "";
+          items.forEach(function (enq) {
+            var card = document.createElement("div");
+            card.className = "enquiry-card";
+            var dateStr = enq.createdAt ? new Date(enq.createdAt).toLocaleDateString() : "";
+
+            card.innerHTML =
+              '<div class="enquiry-top">' +
+              "<div><strong>" + window.LuminaApp.escapeHtml(enq.name) + "</strong> · " +
+              '<span class="mono" style="font-size:0.78rem;color:var(--ink-muted);">' +
+              window.LuminaApp.escapeHtml(enq.email + (enq.phone ? " · " + enq.phone : "")) +
+              "</span></div>" +
+              '<span class="status-badge ' + window.LuminaApp.escapeHtml(enq.status) + '">' +
+              window.LuminaApp.escapeHtml(enq.status) +
+              "</span></div>" +
+              '<div class="mono" style="font-size:0.74rem;color:var(--accent);">' +
+              window.LuminaApp.escapeHtml(
+                [enq.eventType, enq.package, enq.eventDate ? "Date: " + enq.eventDate : "", dateStr ? "Sent: " + dateStr : ""]
+                  .filter(Boolean)
+                  .join(" · ")
+              ) +
+              "</div>" +
+              '<p style="font-size:0.9rem;color:var(--ink-soft);">' +
+              window.LuminaApp.escapeHtml(enq.notes || "No additional notes.") +
+              "</p>";
+
+            var controls = document.createElement("div");
+            controls.style.display = "flex";
+            controls.style.flexWrap = "wrap";
+            controls.style.gap = "0.6rem";
+            controls.style.alignItems = "center";
+
+            var select = document.createElement("select");
+            select.style.padding = "0.4rem 0.7rem";
+            select.style.borderRadius = "6px";
+            select.style.border = "1px solid var(--border-strong)";
+            ["new", "contacted", "booked", "archived"].forEach(function (st) {
+              var opt = document.createElement("option");
+              opt.value = st;
+              opt.textContent = "Status: " + st.charAt(0).toUpperCase() + st.slice(1);
+              if (enq.status === st) opt.selected = true;
+              select.appendChild(opt);
+            });
+            select.addEventListener("change", function () {
+              window.LuminaApp.api("/api/enquiries/" + encodeURIComponent(enq.id), {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: select.value }),
+              })
+                .then(function () {
+                  showAlert(enquiryAlert, "Updated enquiry status.", "success");
+                  loadEnquiries();
+                })
+                .catch(function (err) {
+                  showAlert(enquiryAlert, err.message, "error");
+                });
+            });
+
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn-danger-outline btn-sm";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", function () {
+              if (!window.confirm("Delete enquiry from " + enq.name + "?")) return;
+              window.LuminaApp.api("/api/enquiries/" + encodeURIComponent(enq.id), { method: "DELETE" })
+                .then(function () {
+                  showAlert(enquiryAlert, "Enquiry deleted.", "success");
+                  loadEnquiries();
+                })
+                .catch(function (err) {
+                  showAlert(enquiryAlert, err.message, "error");
+                });
+            });
+
+            controls.appendChild(select);
+            controls.appendChild(delBtn);
+            card.appendChild(controls);
+            enquiryList.appendChild(card);
+          });
+        })
+        .catch(function (err) {
+          enquiryList.innerHTML = '<p class="mono">' + window.LuminaApp.escapeHtml(err.message) + "</p>";
+        });
+    }
+
+    // 3. Studio Branding Form
+    var brandForm = document.getElementById("studioBrandForm");
+    var brandAlert = document.getElementById("brandAlert");
+
+    window.LuminaApp.api("/api/studio").then(function (studio) {
+      if (!brandForm || !studio) return;
+      ["name", "tagline", "eyebrow", "description", "phone", "email", "location", "hours", "instagram"].forEach(function (k) {
+        var field = brandForm.querySelector('[name="' + k + '"]');
+        if (field && studio[k]) field.value = studio[k];
+      });
+    });
+
+    if (brandForm) {
+      brandForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var btn = brandForm.querySelector('button[type="submit"]');
+        var fd = new FormData(brandForm);
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+
+        window.LuminaApp.api("/api/studio", { method: "PUT", body: fd })
+          .then(function (updated) {
+            window.LuminaApp.applyStudioData(updated);
+            showAlert(brandAlert, "Studio branding updated across the website!", "success");
+          })
+          .catch(function (err) {
+            showAlert(brandAlert, err.message, "error");
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = "Save Studio Branding";
+          });
+      });
+    }
+
+    loadAdminMedia();
+    loadEnquiries();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initEnquiryForm("startEnquiryForm", "startAlert", "index.html");
+    initEnquiryForm("contactEnquiryForm", "contactAlert", null);
+    initHostLogin();
+    initAdminDashboard();
+  });
+})();

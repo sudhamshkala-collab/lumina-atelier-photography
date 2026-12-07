@@ -1,0 +1,223 @@
+(function () {
+  var TOKEN_KEY = "lumina_token";
+  var USER_KEY = "lumina_user";
+  var GUEST_KEY = "lumina_guest";
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
+  function getUser() {
+    try {
+      return JSON.parse(localStorage.getItem(USER_KEY));
+    } catch {
+      return null;
+    }
+  }
+
+  function setAuth(token, user) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  }
+
+  function clearAuth() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  }
+
+  function isOwner() {
+    var user = getUser();
+    return Boolean(user && user.role === "owner" && getToken());
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = Object.assign({}, options.headers || {});
+    var token = getToken();
+    if (token) headers["Authorization"] = "Bearer " + token;
+    options.headers = headers;
+
+    return fetch(path, options).then(function (res) {
+      var ct = res.headers.get("content-type") || "";
+      var parser = ct.indexOf("application/json") >= 0
+        ? res.json()
+        : res.text().then(function (t) { return { error: t || "Request failed" }; });
+
+      return parser.then(function (data) {
+        if (!res.ok) {
+          throw new Error((data && (data.error || data.message)) || "Request failed (" + res.status + ")");
+        }
+        return data;
+      });
+    });
+  }
+
+  function applyStudioData(studio) {
+    if (!studio) return;
+    window.LUMINA_STUDIO = studio;
+
+    document.querySelectorAll('[data-studio="name"]').forEach(function (el) {
+      el.textContent = studio.name;
+    });
+    document.querySelectorAll('[data-studio="tagline"]').forEach(function (el) {
+      el.textContent = studio.tagline;
+    });
+    document.querySelectorAll('[data-studio="eyebrow"]').forEach(function (el) {
+      el.textContent = studio.eyebrow;
+    });
+    document.querySelectorAll('[data-studio="description"]').forEach(function (el) {
+      el.textContent = studio.description;
+    });
+    document.querySelectorAll('[data-studio="phone"]').forEach(function (el) {
+      el.textContent = studio.phone;
+      if (el.tagName === "A") {
+        el.href = "tel:" + String(studio.phone).replace(/[^\d+]/g, "");
+      }
+    });
+    document.querySelectorAll('[data-studio="email"]').forEach(function (el) {
+      el.textContent = studio.email;
+      if (el.tagName === "A") {
+        el.href = "mailto:" + studio.email;
+      }
+    });
+    document.querySelectorAll('[data-studio="location"]').forEach(function (el) {
+      el.textContent = studio.location;
+    });
+    document.querySelectorAll('[data-studio="hours"]').forEach(function (el) {
+      el.textContent = studio.hours;
+    });
+    document.querySelectorAll('[data-studio="instagram"]').forEach(function (el) {
+      el.textContent = studio.instagram;
+    });
+    document.querySelectorAll('[data-studio="logo"]').forEach(function (el) {
+      if (studio.logoUrl) el.src = studio.logoUrl;
+      el.alt = studio.name + " Logo";
+    });
+
+    var statsEl = document.getElementById("studioStats");
+    if (statsEl && Array.isArray(studio.stats)) {
+      statsEl.innerHTML = studio.stats
+        .map(function (s) {
+          return (
+            '<div class="metric-box reveal visible">' +
+            '<div class="metric-num">' + escapeHtml(s.num) + "</div>" +
+            '<div class="metric-label">' + escapeHtml(s.label) + "</div>" +
+            "</div>"
+          );
+        })
+        .join("");
+    }
+  }
+
+  function hydrateStudioBranding() {
+    return api("/api/studio")
+      .then(function (studio) {
+        applyStudioData(studio);
+        return studio;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function renderNavActions() {
+    var box = document.getElementById("navActions");
+    if (!box) return;
+    var user = getUser();
+
+    if (user && user.role === "owner" && getToken()) {
+      box.innerHTML =
+        '<span class="user-chip hide-sm">' + escapeHtml(user.name) + "</span>" +
+        '<a class="btn btn-accent btn-sm" href="admin.html">Dashboard</a>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>';
+
+      var btn = document.getElementById("logoutBtn");
+      if (btn) {
+        btn.addEventListener("click", function () {
+          var done = function () {
+            clearAuth();
+            window.location.href = "host.html";
+          };
+          api("/api/auth/logout", { method: "POST" }).then(done, done);
+        });
+      }
+    } else {
+      var guest = null;
+      try { guest = JSON.parse(localStorage.getItem(GUEST_KEY)); } catch { guest = null; }
+      var greeting = guest && guest.name
+        ? '<span class="user-chip hide-sm">Hi, ' + escapeHtml(guest.name.split(" ")[0]) + "</span>"
+        : "";
+      box.innerHTML =
+        greeting +
+        '<a class="btn btn-outline btn-sm hide-sm" href="host.html">Host</a>' +
+        '<a class="btn btn-primary btn-sm" href="start.html">Book Session</a>';
+    }
+  }
+
+  function initNavToggle() {
+    var toggle = document.getElementById("navToggle");
+    var links = document.getElementById("navLinks");
+    if (!toggle || !links) return;
+    toggle.addEventListener("click", function () {
+      links.classList.toggle("open");
+    });
+  }
+
+  function initReveal() {
+    var items = document.querySelectorAll(".reveal");
+    if (!items.length) return;
+    if ("IntersectionObserver" in window) {
+      var obs = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              obs.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.02, rootMargin: "0px 0px 80px 0px" }
+      );
+      items.forEach(function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 80) {
+          el.classList.add("visible");
+        } else {
+          obs.observe(el);
+        }
+      });
+    } else {
+      items.forEach(function (el) { el.classList.add("visible"); });
+    }
+  }
+
+  window.LuminaApp = {
+    api: api,
+    getToken: getToken,
+    getUser: getUser,
+    setAuth: setAuth,
+    clearAuth: clearAuth,
+    isOwner: isOwner,
+    escapeHtml: escapeHtml,
+    applyStudioData: applyStudioData,
+    hydrateStudioBranding: hydrateStudioBranding,
+    setGuest: function (info) {
+      localStorage.setItem(GUEST_KEY, JSON.stringify(info || { guest: true }));
+    },
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var yearEl = document.getElementById("year");
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+    initNavToggle();
+    renderNavActions();
+    initReveal();
+    hydrateStudioBranding();
+  });
+})();
