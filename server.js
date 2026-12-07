@@ -152,16 +152,16 @@ function createInitialDb() {
   const now = new Date().toISOString();
   return {
     studio: {
-      name: "Lumina Atelier",
+      name: "KP Photography",
       tagline: "Light, Intimacy & Unscripted Frames",
       eyebrow: "Fine Art Photography & Cinema",
       description:
         "An editorial photography and motion studio crafting tactile, light-driven stories for weddings, portraits, and cultural commissions.",
       phone: "+91 98450 21490",
-      email: "hello@luminaatelier.com",
+      email: "hello@kpphotography.com",
       location: "Indiranagar, Bengaluru · Available Worldwide",
       hours: "Tue – Sun · 10:00 AM – 7:30 PM",
-      instagram: "@lumina.atelier",
+      instagram: "@kp.photography",
       logoUrl: "images/studio-logo.svg",
       stats: [
         { num: "7+", label: "Years in Craft" },
@@ -827,7 +827,7 @@ if (require.main === module) {
     .then(() => {
       const server = http.createServer(appHandler);
       server.listen(PORT, HOST, () => {
-        console.log(`Lumina Atelier server running at http://localhost:${PORT}`);
+        console.log(`KP Photography server running at http://localhost:${PORT}`);
         console.log(`Host Portal login: ${DEFAULT_OWNER_EMAIL} / ${DEFAULT_OWNER_PASSWORD}`);
       });
     })

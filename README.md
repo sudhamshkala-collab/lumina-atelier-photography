@@ -1,4 +1,4 @@
-# Lumina Atelier — Photography & Cinema Studio Website
+# KP Photography — Photography & Cinema Studio Website
 
 A full-stack editorial photography and cinema portfolio website with client booking concierge, interactive lightbox gallery, and an owner studio dashboard.
 
