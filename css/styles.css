@@ -115,14 +115,22 @@ textarea {
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--border-strong);
-  background: var(--dark);
+  height: 46px;
+  width: auto;
+  max-width: 130px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(22, 21, 19, 0.06);
   transition: transform 0.2s ease;
   flex-shrink: 0;
+}
+
+.site-footer .brand-logo {
+  height: 54px;
+  max-width: 160px;
 }
 
 .brand:hover .brand-logo {
