@@ -14,7 +14,9 @@ try {
 }
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
-const BLOB_DB_PATHNAME = "lumina-db.json";
+const BLOB_DB_PREFIX = "lumina-db-v2/";
+const LEGACY_BLOB_DB_PREFIX = "lumina-db/";
+const LEGACY_BLOB_DB_PATHNAME = "lumina-db.json";
 function hasBlobStore() {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN && blobSdk);
 }
@@ -225,12 +227,23 @@ function normalizeDbShape(parsed) {
   if (!Array.isArray(db.media)) db.media = [];
   if (!Array.isArray(db.enquiries)) db.enquiries = [];
 
-  // Remove any legacy seeded demo items so only real studio uploads & enquiries exist
+  // Remove any legacy seeded demo items and strip uploaded filenames from titles
   const prevMediaLen = db.media.length;
   const prevEnqLen = db.enquiries.length;
+  let scrubbedTitles = false;
   db.media = db.media.filter((m) => m && !m.seeded && !String(m.id || "").startsWith("seed-"));
+  db.media.forEach((m) => {
+    const cleanLabel = m.type === "video" ? "KP Photography Film" : "KP Photography";
+    if (m.title !== cleanLabel || m.category || m.camera || m.caption) {
+      m.title = cleanLabel;
+      m.category = m.type === "video" ? "Film" : "Gallery";
+      m.camera = "";
+      m.caption = "";
+      scrubbedTitles = true;
+    }
+  });
   db.enquiries = db.enquiries.filter((e) => e && e.id !== "enq-seed-1");
-  db._cleanedDemo = db.media.length !== prevMediaLen || db.enquiries.length !== prevEnqLen;
+  db._cleanedDemo = db.media.length !== prevMediaLen || db.enquiries.length !== prevEnqLen || scrubbedTitles;
   return db;
 }
 
@@ -254,12 +267,22 @@ function syncOwnerCredentials(db) {
 }
 
 async function readBlobDb() {
-  const { blobs } = await blobSdk.list({ prefix: BLOB_DB_PATHNAME, limit: 5 });
-  const match = blobs.find((b) => b.pathname === BLOB_DB_PATHNAME);
+  const v2 = await blobSdk.list({ prefix: BLOB_DB_PREFIX, limit: 5 });
+  let match = v2.blobs.length ? v2.blobs[0] : null;
+
+  // One-time fallback to migrate any v1 snapshots
+  if (!match) {
+    const v1 = await blobSdk.list({ prefix: LEGACY_BLOB_DB_PREFIX, limit: 50 });
+    if (v1.blobs.length) {
+      v1.blobs.sort((a, b) => (a.pathname < b.pathname ? 1 : -1));
+      match = v1.blobs[0];
+    } else {
+      const legacy = await blobSdk.list({ prefix: LEGACY_BLOB_DB_PATHNAME, limit: 5 });
+      match = legacy.blobs.find((b) => b.pathname === LEGACY_BLOB_DB_PATHNAME) || null;
+    }
+  }
   if (!match) return null;
-  const res = await fetch(`${match.url}${match.url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
-    cache: "no-store",
-  });
+  const res = await fetch(match.url, { cache: "no-store" });
   if (!res.ok) return null;
   return await res.json();
 }
@@ -344,13 +367,21 @@ async function ensureStorage() {
 async function saveDb() {
   const serialized = JSON.stringify(dbCache, null, 2);
   if (hasBlobStore()) {
-    await blobSdk.put(BLOB_DB_PATHNAME, serialized, {
+    const rev = String(9999999999999 - Date.now()).padStart(13, "0");
+    const key = `${BLOB_DB_PREFIX}${rev}-${crypto.randomBytes(3).toString("hex")}.json`;
+    await blobSdk.put(key, serialized, {
       access: "public",
       addRandomSuffix: false,
-      allowOverwrite: true,
       contentType: "application/json",
-      cacheControlMaxAge: 0,
     });
+    // Clean up older DB snapshots so list({ limit: 5 }) always returns newest first
+    blobSdk
+      .list({ prefix: BLOB_DB_PREFIX, limit: 25 })
+      .then(({ blobs }) => {
+        const oldUrls = blobs.filter((b) => b.pathname !== key).map((b) => b.url);
+        if (oldUrls.length) return blobSdk.del(oldUrls);
+      })
+      .catch(() => {});
     return;
   }
   const tmpPath = `${DB_PATH}.tmp`;
@@ -612,18 +643,15 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 400, { error: "Please select a photo or video file to upload." });
     }
 
-    const derivedName = file && file.name
-      ? path.basename(file.name, path.extname(file.name)).replace(/[-_]+/g, " ").trim()
-      : "";
-    const finalTitle = (title || derivedName || (type === "photo" ? "Studio Photo" : "Studio Video")).slice(0, 120);
+    const finalTitle = type === "video" ? "KP Photography Film" : "KP Photography";
 
     const item = {
       id: `media-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
       type,
       title: finalTitle,
-      category: (category || (type === "photo" ? "Gallery" : "Film")).slice(0, 60),
-      camera: camera.slice(0, 80),
-      caption: caption.slice(0, 260),
+      category: type === "video" ? "Film" : "Gallery",
+      camera: "",
+      caption: "",
       url: finalUrl,
       mimeType: mimeType || (type === "video" ? "video/mp4" : undefined),
       seeded: false,
