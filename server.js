@@ -6,7 +6,18 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { Readable } = require("node:stream");
 
+let blobSdk = null;
+try {
+  blobSdk = require("@vercel/blob");
+} catch {
+  blobSdk = null;
+}
+
 const IS_VERCEL = Boolean(process.env.VERCEL);
+const BLOB_DB_PATHNAME = "lumina-db.json";
+function hasBlobStore() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN && blobSdk);
+}
 const ROOT_DIR = __dirname;
 const STORAGE_DIR = IS_VERCEL ? path.join(os.tmpdir(), "lumina-storage") : path.join(ROOT_DIR, "storage");
 const UPLOADS_DIR = IS_VERCEL ? path.join(os.tmpdir(), "lumina-uploads") : path.join(ROOT_DIR, "uploads");
@@ -31,11 +42,28 @@ const ALLOWED_IMAGE_TYPES = new Map([
   ["image/svg+xml", ".svg"],
 ]);
 
+const ALLOWED_IMAGE_EXTS = new Map([
+  [".jpg", { ext: ".jpg", mime: "image/jpeg" }],
+  [".jpeg", { ext: ".jpg", mime: "image/jpeg" }],
+  [".png", { ext: ".png", mime: "image/png" }],
+  [".webp", { ext: ".webp", mime: "image/webp" }],
+  [".gif", { ext: ".gif", mime: "image/gif" }],
+  [".svg", { ext: ".svg", mime: "image/svg+xml" }],
+]);
+
 const ALLOWED_VIDEO_TYPES = new Map([
   ["video/mp4", ".mp4"],
   ["video/webm", ".webm"],
   ["video/quicktime", ".mov"],
   ["video/ogg", ".ogv"],
+]);
+
+const ALLOWED_VIDEO_EXTS = new Map([
+  [".mp4", { ext: ".mp4", mime: "video/mp4" }],
+  [".m4v", { ext: ".mp4", mime: "video/mp4" }],
+  [".webm", { ext: ".webm", mime: "video/webm" }],
+  [".mov", { ext: ".mov", mime: "video/quicktime" }],
+  [".ogv", { ext: ".ogv", mime: "video/ogg" }],
 ]);
 
 const MIME_BY_EXT = {
@@ -279,6 +307,71 @@ function createInitialDb() {
 
 let dbCache = null;
 
+function normalizeDbShape(parsed) {
+  const initial = createInitialDb();
+  const db = parsed && typeof parsed === "object" ? parsed : initial;
+  db.studio = FIXED_STUDIO;
+  if (!Array.isArray(db.users) || !db.users.length) db.users = initial.users;
+  if (!Array.isArray(db.media)) db.media = initial.media;
+  if (!Array.isArray(db.enquiries)) db.enquiries = initial.enquiries;
+  return db;
+}
+
+function syncOwnerCredentials(db) {
+  const owner = db.users.find((u) => u.role === "owner");
+  if (!owner) return false;
+  let changed = false;
+  if ((process.env.HOST_EMAIL || owner.email === "studio@luminaatelier.com") && owner.email !== DEFAULT_OWNER_EMAIL) {
+    owner.email = DEFAULT_OWNER_EMAIL;
+    changed = true;
+  }
+  if (process.env.HOST_NAME && owner.name !== DEFAULT_OWNER_NAME) {
+    owner.name = DEFAULT_OWNER_NAME;
+    changed = true;
+  }
+  if ((process.env.HOST_PASSWORD || verifyPassword("Atelier@2026", owner.passwordHash)) && !verifyPassword(DEFAULT_OWNER_PASSWORD, owner.passwordHash)) {
+    owner.passwordHash = hashPassword(DEFAULT_OWNER_PASSWORD);
+    changed = true;
+  }
+  return changed;
+}
+
+async function readBlobDb() {
+  const { blobs } = await blobSdk.list({ prefix: BLOB_DB_PATHNAME, limit: 5 });
+  const match = blobs.find((b) => b.pathname === BLOB_DB_PATHNAME);
+  if (!match) return null;
+  const res = await fetch(`${match.url}${match.url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return await res.json();
+}
+
+async function reloadDb() {
+  if (hasBlobStore()) {
+    try {
+      const remote = await readBlobDb();
+      if (remote) {
+        dbCache = normalizeDbShape(remote);
+        if (syncOwnerCredentials(dbCache)) await saveDb();
+        return dbCache;
+      }
+    } catch (err) {
+      console.error("Blob DB read failed, using fallback:", err.message);
+    }
+  }
+  if (dbCache) return dbCache;
+  try {
+    const raw = await fsp.readFile(DB_PATH, "utf8");
+    dbCache = normalizeDbShape(JSON.parse(raw));
+  } catch {
+    dbCache = createInitialDb();
+    await saveDb();
+  }
+  if (syncOwnerCredentials(dbCache)) await saveDb();
+  return dbCache;
+}
+
 async function ensureStorage() {
   await fsp.mkdir(STORAGE_DIR, { recursive: true });
   await fsp.mkdir(UPLOADS_DIR, { recursive: true });
@@ -299,41 +392,42 @@ async function ensureStorage() {
     }
   }
 
+  if (hasBlobStore()) {
+    const remote = await readBlobDb().catch(() => null);
+    if (remote) {
+      dbCache = normalizeDbShape(remote);
+      if (syncOwnerCredentials(dbCache)) await saveDb();
+    } else {
+      dbCache = createInitialDb();
+      await saveDb();
+    }
+    return;
+  }
+
   try {
     const raw = await fsp.readFile(DB_PATH, "utf8");
-    dbCache = JSON.parse(raw);
-    if (!dbCache.studio) dbCache.studio = createInitialDb().studio;
-    if (!Array.isArray(dbCache.users)) dbCache.users = createInitialDb().users;
-    if (!Array.isArray(dbCache.media)) dbCache.media = [];
-    if (!Array.isArray(dbCache.enquiries)) dbCache.enquiries = [];
+    dbCache = normalizeDbShape(JSON.parse(raw));
   } catch {
     dbCache = createInitialDb();
     await saveDb();
   }
-
-  // Sync owner credentials on explicit env vars or legacy default migration
-  const owner = dbCache.users.find((u) => u.role === "owner");
-  if (owner) {
-    let changed = false;
-    if ((process.env.HOST_EMAIL || owner.email === "studio@luminaatelier.com") && owner.email !== DEFAULT_OWNER_EMAIL) {
-      owner.email = DEFAULT_OWNER_EMAIL;
-      changed = true;
-    }
-    if (process.env.HOST_NAME && owner.name !== DEFAULT_OWNER_NAME) {
-      owner.name = DEFAULT_OWNER_NAME;
-      changed = true;
-    }
-    if ((process.env.HOST_PASSWORD || verifyPassword("Atelier@2026", owner.passwordHash)) && !verifyPassword(DEFAULT_OWNER_PASSWORD, owner.passwordHash)) {
-      owner.passwordHash = hashPassword(DEFAULT_OWNER_PASSWORD);
-      changed = true;
-    }
-    if (changed) await saveDb();
-  }
+  if (syncOwnerCredentials(dbCache)) await saveDb();
 }
 
 async function saveDb() {
+  const serialized = JSON.stringify(dbCache, null, 2);
+  if (hasBlobStore()) {
+    await blobSdk.put(BLOB_DB_PATHNAME, serialized, {
+      access: "public",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json",
+      cacheControlMaxAge: 0,
+    });
+    return;
+  }
   const tmpPath = `${DB_PATH}.tmp`;
-  await fsp.writeFile(tmpPath, JSON.stringify(dbCache, null, 2), "utf8");
+  await fsp.writeFile(tmpPath, serialized, "utf8");
   await fsp.rename(tmpPath, DB_PATH);
 }
 
@@ -408,23 +502,38 @@ function isSafeHttpUrl(value) {
   }
 }
 
-async function saveUploadedFile(file, allowedMap, prefix) {
+async function saveUploadedFile(file, allowedMap, allowedExts, prefix) {
   if (!file || typeof file.arrayBuffer !== "function") {
     throw Object.assign(new Error("Invalid uploaded file."), { status: 400 });
   }
   if (file.size > MAX_UPLOAD_BYTES) {
     throw Object.assign(new Error("File size exceeds 60 MB limit."), { status: 413 });
   }
-  const mime = (file.type || "").toLowerCase();
-  const ext = allowedMap.get(mime);
+  let mime = (file.type || "").toLowerCase();
+  let ext = allowedMap.get(mime);
+  if (!ext && file.name) {
+    const extInfo = allowedExts.get(path.extname(file.name).toLowerCase());
+    if (extInfo) {
+      ext = extInfo.ext;
+      mime = extInfo.mime;
+    }
+  }
   if (!ext) {
-    throw Object.assign(new Error(`Unsupported file type: ${mime || "unknown"}`), { status: 400 });
+    throw Object.assign(new Error(`Unsupported file type: ${mime || file.name || "unknown"}`), { status: 400 });
   }
   const buffer = Buffer.from(await file.arrayBuffer());
   const filename = `${prefix}-${Date.now()}-${crypto.randomBytes(5).toString("hex")}${ext}`;
+  if (hasBlobStore()) {
+    const uploaded = await blobSdk.put(`uploads/${filename}`, buffer, {
+      access: "public",
+      contentType: mime,
+      addRandomSuffix: false,
+    });
+    return { url: uploaded.url, mimeType: mime };
+  }
   const fullPath = path.join(UPLOADS_DIR, filename);
   await fsp.writeFile(fullPath, buffer);
-  return `/uploads/${filename}`;
+  return { url: `/uploads/${filename}`, mimeType: mime };
 }
 
 async function handleApi(req, res, urlObj) {
@@ -438,6 +547,11 @@ async function handleApi(req, res, urlObj) {
 
   if (pathname === "/api/studio" && method === "PUT") {
     return sendJson(res, 403, { error: "Studio name, logo, and contact details are fixed permanently." });
+  }
+
+  // Reload latest shared state on Blob-backed Vercel deployments
+  if (hasBlobStore() && pathname !== "/api/studio") {
+    await reloadDb();
   }
 
   // Auth routes
@@ -466,7 +580,7 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, {
       token,
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
-      persistentStorage: !IS_VERCEL,
+      persistentStorage: !IS_VERCEL || hasBlobStore(),
     });
   }
 
@@ -499,7 +613,7 @@ async function handleApi(req, res, urlObj) {
     const { id, name, email, role } = auth.user;
     return sendJson(res, 200, {
       user: { id, name, email, role },
-      persistentStorage: !IS_VERCEL,
+      persistentStorage: !IS_VERCEL || hasBlobStore(),
     });
   }
 
@@ -558,8 +672,10 @@ async function handleApi(req, res, urlObj) {
     let finalUrl = "";
     if (file) {
       const allowed = type === "photo" ? ALLOWED_IMAGE_TYPES : ALLOWED_VIDEO_TYPES;
-      finalUrl = await saveUploadedFile(file, allowed, type);
-      mimeType = file.type;
+      const allowedExts = type === "photo" ? ALLOWED_IMAGE_EXTS : ALLOWED_VIDEO_EXTS;
+      const saved = await saveUploadedFile(file, allowed, allowedExts, type);
+      finalUrl = saved.url;
+      mimeType = saved.mimeType;
     } else if (mediaUrl) {
       if (!isSafeHttpUrl(mediaUrl)) {
         return sendJson(res, 400, { error: "External media URL must start with http:// or https://." });
@@ -600,9 +716,13 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 404, { error: "Media item not found." });
     }
     const [removed] = dbCache.media.splice(index, 1);
-    if (removed && !removed.seeded && typeof removed.url === "string" && removed.url.startsWith("/uploads/")) {
-      const filePath = path.join(UPLOADS_DIR, path.basename(removed.url));
-      fsp.unlink(filePath).catch(() => {});
+    if (removed && !removed.seeded && typeof removed.url === "string") {
+      if (removed.url.startsWith("/uploads/")) {
+        const filePath = path.join(UPLOADS_DIR, path.basename(removed.url));
+        fsp.unlink(filePath).catch(() => {});
+      } else if (hasBlobStore() && removed.url.startsWith("https://")) {
+        blobSdk.del(removed.url).catch(() => {});
+      }
     }
     await saveDb();
     return sendJson(res, 200, { deleted: id });
