@@ -267,8 +267,12 @@ function syncOwnerCredentials(db) {
 }
 
 async function readBlobDb() {
-  const v2 = await blobSdk.list({ prefix: BLOB_DB_PREFIX, limit: 5 });
-  let match = v2.blobs.length ? v2.blobs[0] : null;
+  const v2 = await blobSdk.list({ prefix: BLOB_DB_PREFIX, limit: 15 });
+  let match = null;
+  if (v2.blobs.length) {
+    v2.blobs.sort((a, b) => (a.pathname < b.pathname ? -1 : 1));
+    match = v2.blobs[0];
+  }
 
   // One-time fallback to migrate any v1 snapshots
   if (!match) {
@@ -374,14 +378,12 @@ async function saveDb() {
       addRandomSuffix: false,
       contentType: "application/json",
     });
-    // Clean up older DB snapshots so list({ limit: 5 }) always returns newest first
-    blobSdk
-      .list({ prefix: BLOB_DB_PREFIX, limit: 25 })
-      .then(({ blobs }) => {
-        const oldUrls = blobs.filter((b) => b.pathname !== key).map((b) => b.url);
-        if (oldUrls.length) return blobSdk.del(oldUrls);
-      })
-      .catch(() => {});
+    // Clean up older DB snapshots before returning so list() stays small and fast
+    try {
+      const { blobs } = await blobSdk.list({ prefix: BLOB_DB_PREFIX, limit: 25 });
+      const oldUrls = blobs.filter((b) => b.pathname !== key).map((b) => b.url);
+      if (oldUrls.length) await blobSdk.del(oldUrls);
+    } catch {}
     return;
   }
   const tmpPath = `${DB_PATH}.tmp`;
