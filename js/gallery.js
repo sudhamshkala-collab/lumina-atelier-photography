@@ -278,8 +278,13 @@
       });
   }
 
-  function refreshActiveViews() {
-    if (document.hidden) return;
+  function refreshActiveViews(force) {
+    if (!force && document.hidden) return;
+    if (force) {
+      lastHomeSig = null;
+      lastPhotosSig = null;
+      lastVideosSig = null;
+    }
     initHomePreview();
     loadPhotos();
     loadVideos();
@@ -294,8 +299,11 @@
     if (document.getElementById("videoGrid")) {
       loadVideos();
     }
-    setInterval(refreshActiveViews, 3000);
-    window.addEventListener("focus", refreshActiveViews);
-    document.addEventListener("visibilitychange", refreshActiveViews);
+    setInterval(function () { refreshActiveViews(false); }, 2000);
+    window.addEventListener("focus", function () { refreshActiveViews(false); });
+    document.addEventListener("visibilitychange", function () { refreshActiveViews(false); });
+    window.addEventListener("kp:refresh", function (e) {
+      refreshActiveViews(Boolean(e && e.detail && e.detail.manual));
+    });
   });
 })();

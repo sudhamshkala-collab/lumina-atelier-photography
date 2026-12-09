@@ -2,6 +2,9 @@
   var TOKEN_KEY = "lumina_token";
   var USER_KEY = "lumina_user";
   var GUEST_KEY = "lumina_guest";
+  var SYNC_KEY = "kp_sync_ping";
+  var syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("kp_studio_sync") : null;
+  var toastTimer = null;
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -73,6 +76,66 @@
           throw new Error(msg);
         }
         return data;
+      });
+    });
+  }
+
+  function showToast(text) {
+    var toast = document.getElementById("kpSyncToast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "kpSyncToast";
+      toast.className = "sync-toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    toast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("show");
+    }, 1800);
+  }
+
+  function broadcastSync(kind) {
+    var payload = { kind: kind || "all", ts: Date.now() };
+    try {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
+    } catch {}
+    if (syncChannel) {
+      try { syncChannel.postMessage(payload); } catch {}
+    }
+  }
+
+  function triggerRefresh(showNotification) {
+    window.dispatchEvent(new CustomEvent("kp:refresh", { detail: { manual: Boolean(showNotification) } }));
+    if (showNotification) {
+      showToast("Refreshed · Live data updated");
+    }
+  }
+
+  function initKeyAndCrossTabSync() {
+    if (syncChannel) {
+      syncChannel.addEventListener("message", function () {
+        triggerRefresh(false);
+      });
+    }
+    window.addEventListener("storage", function (e) {
+      if (e.key === SYNC_KEY) triggerRefresh(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = (e.target && e.target.tagName ? e.target.tagName : "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) {
+        return;
+      }
+      if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        triggerRefresh(true);
+      }
+    });
+    document.querySelectorAll("[data-refresh-btn]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        triggerRefresh(true);
       });
     });
   }
@@ -166,6 +229,7 @@
       var user = getUser();
       if (user && user.role === "owner" && getToken()) {
         box.innerHTML =
+          '<button type="button" class="refresh-pill-btn hide-sm" data-refresh-btn title="Press R to refresh">↻ Refresh (R)</button>' +
           '<span class="user-chip hide-sm">' + escapeHtml(user.name) + "</span>" +
           '<button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>';
 
@@ -189,6 +253,7 @@
     var guest = getGuest();
     if (guest && guest.name) {
       box.innerHTML =
+        '<button type="button" class="refresh-pill-btn hide-sm" data-refresh-btn title="Press R to refresh">↻ Refresh (R)</button>' +
         '<span class="user-chip hide-sm">Hi, ' + escapeHtml(guest.name.split(" ")[0]) + "</span>" +
         '<a class="btn btn-primary btn-sm" href="about.html#contact">Enquire</a>' +
         '<button type="button" class="btn btn-outline btn-sm hide-sm" id="guestSignOutBtn">Switch Visitor</button>';
@@ -254,6 +319,9 @@
     escapeHtml: escapeHtml,
     applyStudioData: applyStudioData,
     hydrateStudioBranding: hydrateStudioBranding,
+    broadcastSync: broadcastSync,
+    triggerRefresh: triggerRefresh,
+    showToast: showToast,
     setGuest: function (info) {
       localStorage.setItem(GUEST_KEY, JSON.stringify(info || { guest: true }));
     },
@@ -265,6 +333,7 @@
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
     initNavToggle();
     renderNavActions();
+    initKeyAndCrossTabSync();
     initReveal();
     hydrateStudioBranding();
   });

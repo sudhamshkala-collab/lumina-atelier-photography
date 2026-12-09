@@ -42,6 +42,7 @@
             phone: payload.phone,
             address: payload.address,
           });
+          window.LuminaApp.broadcastSync("enquiry");
           showAlert(
             alertBox,
             "Welcome, " + payload.name + ". Your details have been sent to KP Photography.",
@@ -227,6 +228,7 @@
               adminMediaItems = adminMediaItems.filter(function (m) { return m.id !== item.id; });
               lastAdminMediaSig = adminMediaItems.map(function (i) { return i.id + ":" + i.url; }).join("|");
               renderAdminMediaList(adminMediaItems);
+              window.LuminaApp.broadcastSync("media");
               showAlert(mediaAlert, "Removed from website.", "success");
             })
             .catch(function (err) {
@@ -329,6 +331,7 @@
             "Uploaded " + uploadedCount + " " + type + (uploadedCount === 1 ? "" : "s") + " — now live on both Host and Public websites!",
             "success"
           );
+          window.LuminaApp.broadcastSync("media");
           mediaForm.reset();
           mediaTypeEl.value = type;
           mediaFileEl.accept = type === "video" ? "video/*" : "image/*";
@@ -483,17 +486,20 @@
       });
     }
 
-    function refreshAdminDashboard() {
-      if (document.hidden) return;
-      loadAdminMedia(false);
-      loadEnquiries(false);
+    function refreshAdminDashboard(force) {
+      if (!force && document.hidden) return;
+      loadAdminMedia(Boolean(force));
+      loadEnquiries(Boolean(force));
     }
 
     loadAdminMedia(true);
     loadEnquiries(true);
-    setInterval(refreshAdminDashboard, 3000);
-    window.addEventListener("focus", refreshAdminDashboard);
-    document.addEventListener("visibilitychange", refreshAdminDashboard);
+    setInterval(function () { refreshAdminDashboard(false); }, 2000);
+    window.addEventListener("focus", function () { refreshAdminDashboard(false); });
+    document.addEventListener("visibilitychange", function () { refreshAdminDashboard(false); });
+    window.addEventListener("kp:refresh", function (e) {
+      refreshAdminDashboard(Boolean(e && e.detail && e.detail.manual));
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
