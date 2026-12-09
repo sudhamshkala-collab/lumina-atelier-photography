@@ -40,7 +40,7 @@ body {
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-color: var(--bg);
   background-image:
-    linear-gradient(125deg, rgba(10, 13, 16, 0.84) 0%, rgba(12, 17, 21, 0.68) 55%, rgba(10, 13, 16, 0.88) 100%),
+    linear-gradient(125deg, rgba(10, 13, 16, 0.56) 0%, rgba(12, 17, 21, 0.34) 55%, rgba(10, 13, 16, 0.62) 100%),
     url("../images/studio-bg.jpg");
   background-position: center;
   background-size: cover;
