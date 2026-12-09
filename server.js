@@ -210,98 +210,8 @@ function createInitialDb() {
         createdAt: now,
       },
     ],
-    media: [
-      {
-        id: "seed-photo-1",
-        type: "photo",
-        title: "Window Light Study IV",
-        category: "Portraits",
-        camera: "85mm · f/1.4 · ISO 160",
-        caption: "Intimate studio portrait sculpted by soft north-facing daylight.",
-        url: "images/hero-studio.jpg",
-        seeded: true,
-        createdAt: now,
-      },
-      {
-        id: "seed-photo-2",
-        type: "photo",
-        title: "Golden Meadow & Wildflowers",
-        category: "Portraits",
-        camera: "50mm · f/1.8 · ISO 100",
-        caption: "Sun-drenched golden-hour frame with natural film warmth.",
-        url: "images/gallery-portrait.jpg",
-        seeded: true,
-        createdAt: now,
-      },
-      {
-        id: "seed-photo-3",
-        type: "photo",
-        title: "Silhouette at Dusk",
-        category: "Weddings",
-        camera: "35mm · f/1.4 · ISO 200",
-        caption: "Quiet couple silhouette framed against the fading horizon.",
-        url: "images/gallery-wedding.jpg",
-        seeded: true,
-        createdAt: now,
-      },
-      {
-        id: "seed-photo-4",
-        type: "photo",
-        title: "Alpine Estate Architecture",
-        category: "Editorial",
-        camera: "35mm · f/5.6 · ISO 100",
-        caption: "Destination architecture study surrounded by misty evergreen ridges.",
-        url: "images/gallery-editorial.jpg",
-        seeded: true,
-        createdAt: now,
-      },
-      {
-        id: "seed-photo-5",
-        type: "photo",
-        title: "Stage Lights & Encore",
-        category: "Events",
-        camera: "50mm · f/1.4 · ISO 1600",
-        caption: "Atmospheric live event documentary under dramatic stage beams.",
-        url: "images/gallery-event.jpg",
-        seeded: true,
-        createdAt: now,
-      },
-      {
-        id: "seed-photo-6",
-        type: "photo",
-        title: "Analog Craft · Zeiss Ikon",
-        category: "Editorial",
-        camera: "50mm · f/2.0 · ISO 400",
-        caption: "Our beloved 35mm rangefinder resting between studio sessions.",
-        url: "images/studio-about.jpg",
-        seeded: true,
-        createdAt: now,
-      },
-      {
-        id: "seed-video-1",
-        type: "video",
-        title: "Botanical Light — Macro Motion Study",
-        category: "Editorial Film",
-        camera: "4K · 24fps · Natural Light",
-        caption: "A slow-cinema visual poem exploring subtle motion, shadow, and warm bloom.",
-        url: "media/reel-atelier.mp4",
-        mimeType: "video/mp4",
-        seeded: true,
-        createdAt: now,
-      },
-    ],
-    enquiries: [
-      {
-        id: "enq-seed-1",
-        name: "Meera & Kabir",
-        phone: "+91 98112 44019",
-        address: "Taj Lake Palace Courtyard, Udaipur",
-        eventType: "Wedding",
-        notes: "Intimate two-day celebration.",
-        status: "booked",
-        createdAt: now,
-      },
-    ],
+    media: [],
+    enquiries: [],
   };
 }
 
@@ -312,8 +222,15 @@ function normalizeDbShape(parsed) {
   const db = parsed && typeof parsed === "object" ? parsed : initial;
   db.studio = FIXED_STUDIO;
   if (!Array.isArray(db.users) || !db.users.length) db.users = initial.users;
-  if (!Array.isArray(db.media)) db.media = initial.media;
-  if (!Array.isArray(db.enquiries)) db.enquiries = initial.enquiries;
+  if (!Array.isArray(db.media)) db.media = [];
+  if (!Array.isArray(db.enquiries)) db.enquiries = [];
+
+  // Remove any legacy seeded demo items so only real studio uploads & enquiries exist
+  const prevMediaLen = db.media.length;
+  const prevEnqLen = db.enquiries.length;
+  db.media = db.media.filter((m) => m && !m.seeded && !String(m.id || "").startsWith("seed-"));
+  db.enquiries = db.enquiries.filter((e) => e && e.id !== "enq-seed-1");
+  db._cleanedDemo = db.media.length !== prevMediaLen || db.enquiries.length !== prevEnqLen;
   return db;
 }
 
@@ -353,7 +270,9 @@ async function reloadDb() {
       const remote = await readBlobDb();
       if (remote) {
         dbCache = normalizeDbShape(remote);
-        if (syncOwnerCredentials(dbCache)) await saveDb();
+        const cleaned = dbCache._cleanedDemo;
+        delete dbCache._cleanedDemo;
+        if (syncOwnerCredentials(dbCache) || cleaned) await saveDb();
         return dbCache;
       }
     } catch (err) {
@@ -368,7 +287,11 @@ async function reloadDb() {
     dbCache = createInitialDb();
     await saveDb();
   }
-  if (syncOwnerCredentials(dbCache)) await saveDb();
+  if (syncOwnerCredentials(dbCache) || dbCache._cleanedDemo) {
+    delete dbCache._cleanedDemo;
+    await saveDb();
+  }
+  delete dbCache._cleanedDemo;
   return dbCache;
 }
 
@@ -396,7 +319,9 @@ async function ensureStorage() {
     const remote = await readBlobDb().catch(() => null);
     if (remote) {
       dbCache = normalizeDbShape(remote);
-      if (syncOwnerCredentials(dbCache)) await saveDb();
+      const cleaned = dbCache._cleanedDemo;
+      delete dbCache._cleanedDemo;
+      if (syncOwnerCredentials(dbCache) || cleaned) await saveDb();
     } else {
       dbCache = createInitialDb();
       await saveDb();
@@ -411,7 +336,9 @@ async function ensureStorage() {
     dbCache = createInitialDb();
     await saveDb();
   }
-  if (syncOwnerCredentials(dbCache)) await saveDb();
+  const cleaned = dbCache._cleanedDemo;
+  delete dbCache._cleanedDemo;
+  if (syncOwnerCredentials(dbCache) || cleaned) await saveDb();
 }
 
 async function saveDb() {
