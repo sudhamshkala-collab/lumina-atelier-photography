@@ -179,12 +179,23 @@
     });
   }
 
+  var lastHomeSig = "";
+  var lastPhotosSig = "";
+  var lastVideosSig = "";
+
+  function makeSig(items) {
+    return (items || []).map(function (i) { return i.id + ":" + i.url; }).join("|");
+  }
+
   function initHomePreview() {
     var preview = document.getElementById("featuredWorkGrid");
     if (!preview) return;
 
-    window.LuminaApp.api("/api/media?type=photo").then(function (items) {
+    window.LuminaApp.api("/api/media?type=photo&_=" + Date.now()).then(function (items) {
       var top = items.slice(0, 3);
+      var sig = makeSig(top);
+      if (sig === lastHomeSig) return;
+      lastHomeSig = sig;
       preview.innerHTML = "";
       top.forEach(function (item) {
         var card = document.createElement("a");
@@ -212,14 +223,19 @@
     var grid = document.getElementById("photoGallery");
     if (!grid) return;
 
-    window.LuminaApp.api("/api/media?type=photo")
+    window.LuminaApp.api("/api/media?type=photo&_=" + Date.now())
       .then(function (items) {
+        var sig = makeSig(items);
+        if (sig === lastPhotosSig) return;
+        lastPhotosSig = sig;
         allPhotos = items;
         renderFilterPills(document.getElementById("photoFilterPills"), allPhotos);
         renderPhotoGrid();
       })
       .catch(function (err) {
-        grid.innerHTML = '<p class="mono">Could not load gallery: ' + window.LuminaApp.escapeHtml(err.message) + "</p>";
+        if (!allPhotos.length) {
+          grid.innerHTML = '<p class="mono">Could not load gallery: ' + window.LuminaApp.escapeHtml(err.message) + "</p>";
+        }
       });
   }
 
@@ -227,8 +243,11 @@
     var grid = document.getElementById("videoGrid");
     if (!grid) return;
 
-    window.LuminaApp.api("/api/media?type=video")
+    window.LuminaApp.api("/api/media?type=video&_=" + Date.now())
       .then(function (items) {
+        var sig = makeSig(items);
+        if (sig === lastVideosSig) return;
+        lastVideosSig = sig;
         grid.innerHTML = "";
         if (!items.length) {
           grid.innerHTML =
@@ -243,8 +262,17 @@
         });
       })
       .catch(function (err) {
-        grid.innerHTML = '<p class="mono">' + window.LuminaApp.escapeHtml(err.message) + "</p>";
+        if (!lastVideosSig) {
+          grid.innerHTML = '<p class="mono">' + window.LuminaApp.escapeHtml(err.message) + "</p>";
+        }
       });
+  }
+
+  function refreshActiveViews() {
+    if (document.hidden) return;
+    initHomePreview();
+    loadPhotos();
+    loadVideos();
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -256,5 +284,8 @@
     if (document.getElementById("videoGrid")) {
       loadVideos();
     }
+    setInterval(refreshActiveViews, 8000);
+    window.addEventListener("focus", refreshActiveViews);
+    document.addEventListener("visibilitychange", refreshActiveViews);
   });
 })();

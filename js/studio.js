@@ -49,21 +49,28 @@
   }
 
   function api(path, options) {
-    options = options || {};
+    options = Object.assign({}, options || {});
     var headers = Object.assign({}, options.headers || {});
     var token = getToken();
     if (token) headers["Authorization"] = "Bearer " + token;
     options.headers = headers;
+    if (!options.method || options.method.toUpperCase() === "GET") {
+      options.cache = "no-store";
+    }
 
     return fetch(path, options).then(function (res) {
       var ct = res.headers.get("content-type") || "";
       var parser = ct.indexOf("application/json") >= 0
         ? res.json()
-        : res.text().then(function (t) { return { error: t || "Request failed" }; });
+        : res.text().then(function (t) { return { error: t || ("Request failed (" + res.status + ")") }; });
 
       return parser.then(function (data) {
         if (!res.ok) {
-          throw new Error((data && (data.error || data.message)) || "Request failed (" + res.status + ")");
+          var msg = (data && (data.error || data.message)) || "Request failed (" + res.status + ")";
+          if (res.status === 413) {
+            msg = "File is too large for web upload (max ~4.5 MB per file on Vercel). Please compress or choose a smaller file.";
+          }
+          throw new Error(msg);
         }
         return data;
       });

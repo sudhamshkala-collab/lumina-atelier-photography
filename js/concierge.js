@@ -133,9 +133,10 @@
     window.LuminaApp.api("/api/auth/me")
       .then(function (res) {
         var banner = document.getElementById("hostStorageBanner");
-        if (banner && res && res.persistentStorage === false) {
-          banner.textContent =
-            "Upload photos or videos directly from your device. (Note: Vercel preview uses temporary storage unless connected to a persistent database/blob store.)";
+        if (banner && res) {
+          banner.textContent = res.persistentStorage
+            ? "Upload photos or videos directly — synced live and permanently to your public website."
+            : "Upload photos or videos directly from your device. (Connect Vercel Blob storage to keep uploads permanently across deployments.)";
         }
       })
       .catch(function () {
@@ -232,6 +233,44 @@
         });
     }
 
+    function prepareImageForUpload(file) {
+      return new Promise(function (resolve) {
+        var maxBytes = 3.2 * 1024 * 1024;
+        var compressible = /^image\/(jpeg|jpg|png|webp)$/i.test(file.type || "");
+        if (!compressible || file.size <= maxBytes) {
+          resolve(file);
+          return;
+        }
+        var img = new Image();
+        var objUrl = URL.createObjectURL(file);
+        img.onload = function () {
+          URL.revokeObjectURL(objUrl);
+          var maxDim = 2200;
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(function (blob) {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            var baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+            resolve(new File([blob], baseName + ".jpg", { type: "image/jpeg" }));
+          }, "image/jpeg", 0.88);
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(objUrl);
+          resolve(file);
+        };
+        img.src = objUrl;
+      });
+    }
+
     if (mediaForm) {
       mediaForm.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -249,17 +288,18 @@
 
         try {
           for (var i = 0; i < files.length; i++) {
-            var file = files[i];
+            var rawFile = files[i];
             btn.textContent = "Uploading " + (i + 1) + " of " + files.length + "...";
+            var uploadFile = type === "photo" ? await prepareImageForUpload(rawFile) : rawFile;
             var fd = new FormData();
             fd.append("type", type);
-            fd.append("file", file);
+            fd.append("file", uploadFile);
             await window.LuminaApp.api("/api/media", { method: "POST", body: fd });
             uploadedCount += 1;
           }
           showAlert(
             mediaAlert,
-            "Uploaded " + uploadedCount + " " + type + (uploadedCount === 1 ? "" : "s") + " to the public website.",
+            "Uploaded " + uploadedCount + " " + type + (uploadedCount === 1 ? "" : "s") + " — now live on the public website!",
             "success"
           );
           mediaForm.reset();
