@@ -118,7 +118,7 @@
 
     grid.innerHTML = "";
     if (!filteredPhotos.length) {
-      grid.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No photographs in this category yet.</p>';
+      grid.innerHTML = '<p class="mono" style="color:var(--ink-muted);grid-column:1/-1;">No photos uploaded yet — photos added by KP Photography will appear here automatically.</p>';
       return;
     }
 
@@ -179,9 +179,9 @@
     });
   }
 
-  var lastHomeSig = "";
-  var lastPhotosSig = "";
-  var lastVideosSig = "";
+  var lastHomeSig = null;
+  var lastPhotosSig = null;
+  var lastVideosSig = null;
 
   function makeSig(items) {
     return (items || []).map(function (i) { return i.id + ":" + i.url; }).join("|");
@@ -189,14 +189,35 @@
 
   function initHomePreview() {
     var preview = document.getElementById("featuredWorkGrid");
-    if (!preview) return;
+    var heroImg = document.getElementById("heroShowcaseImg");
+    var heroCap = document.getElementById("heroShowcaseCaption");
+    if (!preview && !heroImg) return;
 
     window.LuminaApp.api("/api/media?type=photo&_=" + Date.now()).then(function (items) {
       var top = items.slice(0, 3);
       var sig = makeSig(top);
       if (sig === lastHomeSig) return;
       lastHomeSig = sig;
+
+      if (heroImg) {
+        if (items.length && items[0].url) {
+          heroImg.src = items[0].url;
+          heroImg.alt = items[0].title || "KP Photography";
+          if (heroCap) heroCap.textContent = items[0].title || "Latest Studio Upload";
+        } else {
+          heroImg.src = "images/studio-bg.jpg";
+          heroImg.alt = "KP Photography Studio";
+          if (heroCap) heroCap.textContent = "Live portfolio updated directly by KP Photography";
+        }
+      }
+
+      if (!preview) return;
       preview.innerHTML = "";
+      if (!top.length) {
+        preview.innerHTML =
+          '<p class="mono" style="color:var(--ink-muted);grid-column:1/-1;">No photos uploaded yet — uploads from the host studio appear here automatically.</p>';
+        return;
+      }
       top.forEach(function (item) {
         var card = document.createElement("a");
         card.href = "photos.html";
@@ -205,13 +226,13 @@
           '<div class="editorial-card-media"><img src="' +
           window.LuminaApp.escapeHtml(item.url) +
           '" alt="' +
-          window.LuminaApp.escapeHtml(item.title) +
+          window.LuminaApp.escapeHtml(item.title || "KP Photography") +
           '" loading="lazy"></div>' +
           '<div class="editorial-card-body">' +
           '<div class="editorial-card-meta">' +
           window.LuminaApp.escapeHtml([item.category, item.camera].filter(Boolean).join(" · ")) +
           "</div>" +
-          "<h3>" + window.LuminaApp.escapeHtml(item.title) + "</h3>" +
+          "<h3>" + window.LuminaApp.escapeHtml(item.title || "Studio Photo") + "</h3>" +
           "<p>" + window.LuminaApp.escapeHtml(item.caption || "") + "</p>" +
           "</div>";
         preview.appendChild(card);
@@ -284,7 +305,7 @@
     if (document.getElementById("videoGrid")) {
       loadVideos();
     }
-    setInterval(refreshActiveViews, 8000);
+    setInterval(refreshActiveViews, 5000);
     window.addEventListener("focus", refreshActiveViews);
     document.addEventListener("visibilitychange", refreshActiveViews);
   });

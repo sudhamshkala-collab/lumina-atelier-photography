@@ -168,9 +168,15 @@
       });
     }
 
-    function loadAdminMedia() {
-      window.LuminaApp.api("/api/media")
+    var lastAdminMediaSig = null;
+    var lastAdminEnquirySig = null;
+
+    function loadAdminMedia(force) {
+      window.LuminaApp.api("/api/media?_=" + Date.now())
         .then(function (items) {
+          var sig = (items || []).map(function (i) { return i.id + ":" + i.url; }).join("|");
+          if (!force && sig === lastAdminMediaSig) return;
+          lastAdminMediaSig = sig;
           if (!items.length) {
             mediaList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No photos or videos uploaded yet.</p>';
             return;
@@ -215,7 +221,7 @@
               window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
                 .then(function () {
                   showAlert(mediaAlert, "Removed from website.", "success");
-                  loadAdminMedia();
+                  loadAdminMedia(true);
                 })
                 .catch(function (err) {
                   showAlert(mediaAlert, err.message, "error");
@@ -305,10 +311,10 @@
           mediaForm.reset();
           mediaTypeEl.value = type;
           mediaFileEl.accept = type === "video" ? "video/*" : "image/*";
-          loadAdminMedia();
+          loadAdminMedia(true);
         } catch (err) {
           showAlert(mediaAlert, err.message, "error");
-          if (uploadedCount > 0) loadAdminMedia();
+          if (uploadedCount > 0) loadAdminMedia(true);
         } finally {
           btn.disabled = false;
           btn.textContent = "Upload to Website";
@@ -320,9 +326,12 @@
     var enquiryList = document.getElementById("adminEnquiryList");
     var enquiryAlert = document.getElementById("enquiryAlert");
 
-    function loadEnquiries() {
-      window.LuminaApp.api("/api/enquiries")
+    function loadEnquiries(force) {
+      window.LuminaApp.api("/api/enquiries?_=" + Date.now())
         .then(function (items) {
+          var sig = (items || []).map(function (e) { return e.id + ":" + e.status; }).join("|");
+          if (!force && sig === lastAdminEnquirySig) return;
+          lastAdminEnquirySig = sig;
           if (!items.length) {
             enquiryList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No client enquiries yet.</p>';
             return;
@@ -380,7 +389,7 @@
               })
                 .then(function () {
                   showAlert(enquiryAlert, "Updated enquiry status.", "success");
-                  loadEnquiries();
+                  loadEnquiries(true);
                 })
                 .catch(function (err) {
                   showAlert(enquiryAlert, err.message, "error");
@@ -396,7 +405,7 @@
               window.LuminaApp.api("/api/enquiries/" + encodeURIComponent(enq.id), { method: "DELETE" })
                 .then(function () {
                   showAlert(enquiryAlert, "Enquiry deleted.", "success");
-                  loadEnquiries();
+                  loadEnquiries(true);
                 })
                 .catch(function (err) {
                   showAlert(enquiryAlert, err.message, "error");
@@ -451,8 +460,17 @@
       });
     }
 
-    loadAdminMedia();
-    loadEnquiries();
+    function refreshAdminDashboard() {
+      if (document.hidden) return;
+      loadAdminMedia(false);
+      loadEnquiries(false);
+    }
+
+    loadAdminMedia(true);
+    loadEnquiries(true);
+    setInterval(refreshAdminDashboard, 5000);
+    window.addEventListener("focus", refreshAdminDashboard);
+    document.addEventListener("visibilitychange", refreshAdminDashboard);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
