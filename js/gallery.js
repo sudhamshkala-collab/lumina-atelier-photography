@@ -22,19 +22,13 @@
 
     var meta = document.createElement("div");
     meta.className = "mono";
-    meta.textContent = [item.category || "Gallery", item.camera || ""].filter(Boolean).join(" · ");
+    meta.textContent = "KP Photography";
 
     var h3 = document.createElement("h3");
-    h3.textContent = item.title || "KP Photography";
+    h3.textContent = "Studio Photo";
 
     overlay.appendChild(meta);
     overlay.appendChild(h3);
-
-    if (item.caption) {
-      var cap = document.createElement("p");
-      cap.textContent = item.caption;
-      overlay.appendChild(cap);
-    }
 
     fig.appendChild(img);
     fig.appendChild(overlay);
@@ -60,17 +54,13 @@
 
     var meta = document.createElement("div");
     meta.className = "mono";
-    meta.textContent = [item.category || "Film", item.camera || ""].filter(Boolean).join(" · ");
+    meta.textContent = "KP Photography";
 
     var h3 = document.createElement("h3");
-    h3.textContent = item.title || "KP Photography Film";
-
-    var p = document.createElement("p");
-    p.textContent = item.caption || "Motion picture crafted at KP Photography.";
+    h3.textContent = "Studio Film";
 
     body.appendChild(meta);
     body.appendChild(h3);
-    body.appendChild(p);
 
     card.appendChild(video);
     card.appendChild(body);
@@ -87,6 +77,10 @@
     });
 
     container.innerHTML = "";
+    if (categories.length <= 2) {
+      activeCategory = "All";
+      return;
+    }
     categories.forEach(function (cat) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -134,10 +128,10 @@
     var item = filteredPhotos[currentLightboxIndex];
 
     document.getElementById("lightboxImg").src = item.url;
-    document.getElementById("lightboxImg").alt = item.title || "Photo";
-    document.getElementById("lightboxMeta").textContent = [item.category || "Photo", item.camera || ""].filter(Boolean).join(" · ");
-    document.getElementById("lightboxTitle").textContent = item.title || "";
-    document.getElementById("lightboxCaption").textContent = item.caption || "";
+    document.getElementById("lightboxImg").alt = "KP Photography";
+    document.getElementById("lightboxMeta").textContent = "KP Photography";
+    document.getElementById("lightboxTitle").textContent = "";
+    document.getElementById("lightboxCaption").textContent = "";
     lightbox.classList.add("open");
     lightbox.setAttribute("aria-hidden", "false");
   }
@@ -202,8 +196,8 @@
       if (heroImg) {
         if (items.length && items[0].url) {
           heroImg.src = items[0].url;
-          heroImg.alt = items[0].title || "KP Photography";
-          if (heroCap) heroCap.textContent = items[0].title || "Latest Studio Upload";
+          heroImg.alt = "KP Photography";
+          if (heroCap) heroCap.textContent = "Latest Studio Upload";
         } else {
           heroImg.src = "images/studio-bg.jpg";
           heroImg.alt = "KP Photography Studio";
@@ -225,15 +219,10 @@
         card.innerHTML =
           '<div class="editorial-card-media"><img src="' +
           window.LuminaApp.escapeHtml(item.url) +
-          '" alt="' +
-          window.LuminaApp.escapeHtml(item.title || "KP Photography") +
-          '" loading="lazy"></div>' +
+          '" alt="KP Photography" loading="lazy"></div>' +
           '<div class="editorial-card-body">' +
-          '<div class="editorial-card-meta">' +
-          window.LuminaApp.escapeHtml([item.category, item.camera].filter(Boolean).join(" · ")) +
-          "</div>" +
-          "<h3>" + window.LuminaApp.escapeHtml(item.title || "Studio Photo") + "</h3>" +
-          "<p>" + window.LuminaApp.escapeHtml(item.caption || "") + "</p>" +
+          '<div class="editorial-card-meta">KP Photography</div>' +
+          "<h3>Studio Frame</h3>" +
           "</div>";
         preview.appendChild(card);
       });
@@ -305,7 +294,7 @@
     if (document.getElementById("videoGrid")) {
       loadVideos();
     }
-    setInterval(refreshActiveViews, 5000);
+    setInterval(refreshActiveViews, 3000);
     window.addEventListener("focus", refreshActiveViews);
     document.addEventListener("visibilitychange", refreshActiveViews);
   });

@@ -152,6 +152,8 @@
         var target = tab.dataset.tab;
         tabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
         panels.forEach(function (p) { p.classList.toggle("active", p.id === target); });
+        if (target === "panelEnquiries") loadEnquiries(true);
+        if (target === "panelMedia") loadAdminMedia(true);
       });
     });
 
@@ -168,8 +170,76 @@
       });
     }
 
+    var adminMediaItems = [];
     var lastAdminMediaSig = null;
     var lastAdminEnquirySig = null;
+    var mediaTabBtn = document.querySelector('.admin-tab[data-tab="panelMedia"]');
+    var enquiryTabBtn = document.querySelector('.admin-tab[data-tab="panelEnquiries"]');
+
+    function renderAdminMediaList(items) {
+      if (mediaTabBtn) {
+        mediaTabBtn.textContent = "Photos & Videos (" + items.length + ")";
+      }
+      if (!items.length) {
+        mediaList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No photos or videos uploaded yet.</p>';
+        return;
+      }
+      mediaList.innerHTML = "";
+      items.forEach(function (item) {
+        var row = document.createElement("div");
+        row.className = "media-row";
+
+        var thumb = document.createElement("div");
+        thumb.className = "media-thumb";
+        if (item.type === "photo") {
+          var img = document.createElement("img");
+          img.src = item.url;
+          img.alt = "Photo";
+          thumb.appendChild(img);
+        } else {
+          var vid = document.createElement("video");
+          vid.muted = true;
+          vid.playsInline = true;
+          vid.preload = "metadata";
+          var src = document.createElement("source");
+          src.src = item.url;
+          src.type = item.mimeType || "video/mp4";
+          vid.appendChild(src);
+          thumb.appendChild(vid);
+        }
+
+        var info = document.createElement("div");
+        var dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString() : "";
+        info.innerHTML =
+          "<strong>" + (item.type === "photo" ? "Photo" : "Video") + "</strong>" +
+          '<div class="mono" style="font-size:0.72rem;color:var(--ink-muted);margin-top:0.2rem;">' +
+          window.LuminaApp.escapeHtml(dateStr || "Live on website") +
+          "</div>";
+
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn btn-danger-outline btn-sm";
+        del.textContent = "Delete";
+        del.addEventListener("click", function () {
+          if (!window.confirm("Remove this " + item.type + " from the website?")) return;
+          window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
+            .then(function () {
+              adminMediaItems = adminMediaItems.filter(function (m) { return m.id !== item.id; });
+              lastAdminMediaSig = adminMediaItems.map(function (i) { return i.id + ":" + i.url; }).join("|");
+              renderAdminMediaList(adminMediaItems);
+              showAlert(mediaAlert, "Removed from website.", "success");
+            })
+            .catch(function (err) {
+              showAlert(mediaAlert, err.message, "error");
+            });
+        });
+
+        row.appendChild(thumb);
+        row.appendChild(info);
+        row.appendChild(del);
+        mediaList.appendChild(row);
+      });
+    }
 
     function loadAdminMedia(force) {
       window.LuminaApp.api("/api/media?_=" + Date.now())
@@ -177,62 +247,8 @@
           var sig = (items || []).map(function (i) { return i.id + ":" + i.url; }).join("|");
           if (!force && sig === lastAdminMediaSig) return;
           lastAdminMediaSig = sig;
-          if (!items.length) {
-            mediaList.innerHTML = '<p class="mono" style="color:var(--ink-muted);">No photos or videos uploaded yet.</p>';
-            return;
-          }
-          mediaList.innerHTML = "";
-          items.forEach(function (item) {
-            var row = document.createElement("div");
-            row.className = "media-row";
-
-            var thumb = document.createElement("div");
-            thumb.className = "media-thumb";
-            if (item.type === "photo") {
-              var img = document.createElement("img");
-              img.src = item.url;
-              img.alt = item.title || "Photo";
-              thumb.appendChild(img);
-            } else {
-              var vid = document.createElement("video");
-              vid.muted = true;
-              vid.preload = "metadata";
-              var src = document.createElement("source");
-              src.src = item.url;
-              src.type = item.mimeType || "video/mp4";
-              vid.appendChild(src);
-              thumb.appendChild(vid);
-            }
-
-            var info = document.createElement("div");
-            var dateStr = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "";
-            info.innerHTML =
-              "<strong>" + window.LuminaApp.escapeHtml(item.type === "photo" ? "Photo" : "Video") + "</strong>" +
-              '<div class="mono" style="font-size:0.72rem;color:var(--ink-muted);margin-top:0.2rem;">' +
-              window.LuminaApp.escapeHtml([item.title, dateStr].filter(Boolean).join(" · ")) +
-              "</div>";
-
-            var del = document.createElement("button");
-            del.type = "button";
-            del.className = "btn btn-danger-outline btn-sm";
-            del.textContent = "Delete";
-            del.addEventListener("click", function () {
-              if (!window.confirm("Remove this " + item.type + " from the website?")) return;
-              window.LuminaApp.api("/api/media/" + encodeURIComponent(item.id), { method: "DELETE" })
-                .then(function () {
-                  showAlert(mediaAlert, "Removed from website.", "success");
-                  loadAdminMedia(true);
-                })
-                .catch(function (err) {
-                  showAlert(mediaAlert, err.message, "error");
-                });
-            });
-
-            row.appendChild(thumb);
-            row.appendChild(info);
-            row.appendChild(del);
-            mediaList.appendChild(row);
-          });
+          adminMediaItems = items || [];
+          renderAdminMediaList(adminMediaItems);
         })
         .catch(function (err) {
           mediaList.innerHTML = '<p class="mono">' + window.LuminaApp.escapeHtml(err.message) + "</p>";
@@ -300,18 +316,22 @@
             var fd = new FormData();
             fd.append("type", type);
             fd.append("file", uploadFile);
-            await window.LuminaApp.api("/api/media", { method: "POST", body: fd });
+            var created = await window.LuminaApp.api("/api/media", { method: "POST", body: fd });
+            if (created && created.id) {
+              adminMediaItems.unshift(created);
+              lastAdminMediaSig = adminMediaItems.map(function (m) { return m.id + ":" + m.url; }).join("|");
+              renderAdminMediaList(adminMediaItems);
+            }
             uploadedCount += 1;
           }
           showAlert(
             mediaAlert,
-            "Uploaded " + uploadedCount + " " + type + (uploadedCount === 1 ? "" : "s") + " — now live on the public website!",
+            "Uploaded " + uploadedCount + " " + type + (uploadedCount === 1 ? "" : "s") + " — now live on both Host and Public websites!",
             "success"
           );
           mediaForm.reset();
           mediaTypeEl.value = type;
           mediaFileEl.accept = type === "video" ? "video/*" : "image/*";
-          loadAdminMedia(true);
         } catch (err) {
           showAlert(mediaAlert, err.message, "error");
           if (uploadedCount > 0) loadAdminMedia(true);
@@ -329,6 +349,9 @@
     function loadEnquiries(force) {
       window.LuminaApp.api("/api/enquiries?_=" + Date.now())
         .then(function (items) {
+          if (enquiryTabBtn) {
+            enquiryTabBtn.textContent = "Client Enquiries (" + (items ? items.length : 0) + ")";
+          }
           var sig = (items || []).map(function (e) { return e.id + ":" + e.status; }).join("|");
           if (!force && sig === lastAdminEnquirySig) return;
           lastAdminEnquirySig = sig;
@@ -468,7 +491,7 @@
 
     loadAdminMedia(true);
     loadEnquiries(true);
-    setInterval(refreshAdminDashboard, 5000);
+    setInterval(refreshAdminDashboard, 3000);
     window.addEventListener("focus", refreshAdminDashboard);
     document.addEventListener("visibilitychange", refreshAdminDashboard);
   }
